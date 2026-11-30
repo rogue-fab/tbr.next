@@ -89,8 +89,8 @@ const PRICE_CHECKS_KEY = "price_checks";
 export type PriceCheck = {
   /** ISO timestamp of the last check. */
   checkedAt: string;
-  /** unchanged = every price matched · changed = a draft was written · unreachable = page failed. */
-  result: "unchanged" | "changed" | "unreachable";
+  /** unchanged = every price confirmed on its source page · review = something didn't match (see notes) · unreachable = pages couldn't be loaded. */
+  result: "unchanged" | "review" | "unreachable";
   notes?: string;
   by?: string;
 };

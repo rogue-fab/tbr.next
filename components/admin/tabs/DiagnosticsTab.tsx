@@ -6,7 +6,7 @@ import { computeSystemPrice } from "../../../lib/systemPrice";
 
 type Product = Record<string, any>;
 
-type PriceCheck = { checkedAt: string; result: "unchanged" | "changed" | "unreachable"; notes?: string; by?: string };
+type PriceCheck = { checkedAt: string; result: "unchanged" | "review" | "unreachable"; notes?: string; by?: string };
 
 const PRICE_FIELDS = [
   ["framePriceMin", "Frame"],
@@ -48,9 +48,9 @@ function priceFreshness(p: Product, check: PriceCheck | undefined) {
   const newestCited = dates.length ? new Date(Math.max(...dates.map((d) => d.getTime()))) : null;
   const undated = dated.filter((d) => !d.date).map((d) => d.label);
   const checked = check?.checkedAt ? new Date(check.checkedAt) : null;
-  // A successful scrub check refreshes the whole model; otherwise the OLDEST cited price sets the age.
+  // Only a check that CONFIRMED every price refreshes the model; otherwise the OLDEST cited price sets the age.
   const effective =
-    checked && check?.result !== "unreachable" && (!oldestCited || checked > oldestCited) ? checked : oldestCited;
+    checked && check?.result === "unchanged" && (!oldestCited || checked > oldestCited) ? checked : oldestCited;
   const age = daysAgo(effective);
   const status: "fresh" | "due" | "stale" | "unknown" =
     age == null ? "unknown" : age <= 30 ? "fresh" : age <= 90 ? "due" : "stale";
@@ -225,6 +225,7 @@ export function DiagnosticsTab() {
               <p className="mt-1 text-xs text-gray-500">
                 Age = days since the oldest cited price was checked (or since the last price-scrub run, if newer).
                 Fresh ≤ 30 days · Due 31–90 · Stale &gt; 90. Prices drive Value for Money, so a stale price can mean a wrong score.
+                The weekly price check never edits a price: &ldquo;needs review&rdquo; lists what changed in Notes, and you update it in the Products tab.
               </p>
               <div className="mt-2 overflow-x-auto rounded-lg border border-gray-200">
                 <table className="min-w-full text-sm">
@@ -270,7 +271,13 @@ export function DiagnosticsTab() {
                             <td className="px-3 py-2 whitespace-nowrap">{fmtDate(f.oldestCited)}</td>
                             <td className="px-3 py-2 whitespace-nowrap">{fmtDate(f.newestCited)}</td>
                             <td className="px-3 py-2 whitespace-nowrap">
-                              {f.checked ? fmtDate(f.checked) + " · " + f.result : "Never"}
+                              {f.checked ? (
+                                <span className={f.result === "unchanged" ? "text-emerald-700" : "font-semibold text-amber-700"}>
+                                  {fmtDate(f.checked) + " · " + (f.result === "unchanged" ? "all prices confirmed" : f.result === "review" ? "needs review" : "couldn't load")}
+                                </span>
+                              ) : (
+                                "Never"
+                              )}
                             </td>
                             <td className="px-3 py-2 text-xs text-gray-500">
                               {[f.undated.length ? "No date on: " + f.undated.join(", ") : "", f.notes ?? ""]
