@@ -1,3 +1,5 @@
+import { revalidatePath, revalidateTag } from "next/cache";
+import { SETTINGS_CACHE_TAG } from "../../../../lib/appSettings";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { isAuthorized, unauthorized } from "../../../../lib/adminAuth";
@@ -55,6 +57,8 @@ export async function POST(request: NextRequest) {
     if (typeof body.message === "string") next.message = body.message;
 
     const setting = await setTempBannerSetting(next);
+    revalidateTag(SETTINGS_CACHE_TAG);
+    revalidatePath("/", "layout");
     const status = await liveStatus();
     const visible = setting.enabled || !status.thresholdMet;
     return NextResponse.json({ ok: true, setting, status: { ...status, visible } });

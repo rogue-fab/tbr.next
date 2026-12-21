@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 // lib/appSettings.ts
 //
 // Tiny runtime key/value settings store (Neon `app_settings` table). Used for
@@ -49,6 +50,33 @@ export async function getTempBannerSetting(): Promise<TempBannerSetting> {
       select value from app_settings where key = ${TEMP_BANNER_KEY} limit 1
     `;
     if (rows.length > 0) return normalize(rows[0].value);
+  } catch {
+    // fall through to safe default
+  }
+  return { enabled: true, message: DEFAULT_TEMP_BANNER_MESSAGE };
+}
+
+/**
+ * Cached banner read for public pages (the layout renders on every page, so an
+ * uncached read woke Neon on every view). Admin writes call
+ * revalidateTag(SETTINGS_CACHE_TAG). A DB error is not cached: the caller falls
+ * back to the safe default.
+ */
+export const SETTINGS_CACHE_TAG = "settings";
+const readBannerCached = unstable_cache(
+  async () => {
+    const rows = await sql`
+      select value from app_settings where key = ${TEMP_BANNER_KEY} limit 1
+    `;
+    return rows.length > 0 ? normalize(rows[0].value) : null;
+  },
+  ["temp-banner-v1"],
+  { revalidate: 3600, tags: [SETTINGS_CACHE_TAG] },
+);
+export async function getTempBannerSettingCached(): Promise<TempBannerSetting> {
+  try {
+    const v = await readBannerCached();
+    if (v) return v;
   } catch {
     // fall through to safe default
   }

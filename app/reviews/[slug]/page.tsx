@@ -200,18 +200,6 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const title = titleOf(product);
   const compareHref = `/compare?ids=${encodeURIComponent(product.id)}`;
   const img = imagePathForSlug(product.slug ?? product.id);
-
-
-//Log for diagnostic, pasted by JRG
-  console.log("SCORING INPUT KEYS:", Object.keys(product ?? {}));
-  console.log("SCORING INPUT SAMPLE:", {
-    id: (product as any)?.id,
-    usaManufacturingTier: (product as any)?.usaManufacturingTier,
-    originTransparencyTier: (product as any)?.originTransparencyTier,
-    maxCapacity: (product as any)?.maxCapacity,
-    maxBendAngle: (product as any)?.maxBendAngle,
-    maxWall175Dom: (product as any)?.maxWall175Dom,
-  });
  
 
   // Per-product score (total + breakdown) used both for the main score badge

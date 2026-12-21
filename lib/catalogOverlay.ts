@@ -2,6 +2,42 @@
 // We intentionally ignore any overlay values for these keys because legacy overlay
 // data can contain old rename experiments (ex: "A.ADMIN") and we never want overlays
 // overriding product identity anywhere (admin dropdown, review headers, routes, etc).
+import { unstable_cache } from "next/cache";
+
+/** Cache tag for everything derived from published product data. */
+export const CATALOG_CACHE_TAG = "catalog";
+
+// Published spec rows change only when the owner publishes in admin, which calls
+// revalidateTag(CATALOG_CACHE_TAG). So public page views read this cache instead of
+// waking Neon. The hourly revalidate is only a safety net.
+const readPublishedRowsCached = unstable_cache(
+  async (ids: string[]) => {
+    const rows = await getLatestPublishedVersionsForProducts(ids);
+    // Only fields_json is used downstream; keep the cache entry small + JSON-safe.
+    return (rows as any[]).map((r) => ({ product_id: r.product_id, fields_json: r.fields_json }));
+  },
+  ["published-versions-v1"],
+  { revalidate: 3600, tags: [CATALOG_CACHE_TAG] },
+);
+
+// Last good read held by this server instance. If Neon is down or out of quota,
+// pages keep rendering real data instead of crashing.
+let lastGoodPublishedRows: any[] | null = null;
+
+async function readPublishedRows(ids: string[]): Promise<any[]> {
+  try {
+    const rows = await readPublishedRowsCached(ids);
+    lastGoodPublishedRows = rows;
+    return rows;
+  } catch (err) {
+    if (lastGoodPublishedRows) {
+      console.error("[catalog] published read failed; serving last good copy", err);
+      return lastGoodPublishedRows;
+    }
+    throw err;
+  }
+}
+
 const OVERLAY_BLOCKED_KEYS = new Set<string>([
   "id",
   "slug",
@@ -125,7 +161,7 @@ export async function getAllTubeBendersWithOverlay(): Promise<Product[]> {
     .map((p: any) => (p as any).id as string | undefined)
     .filter(Boolean) as string[];
 
-  const publishedRows = await getLatestPublishedVersionsForProducts(ids);
+  const publishedRows = await readPublishedRows(ids);
   const publishedMap: Record<string, any> = {};
   for (const row of publishedRows as any[]) {
     const pid = String((row as any).product_id ?? "");

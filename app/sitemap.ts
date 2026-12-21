@@ -3,8 +3,7 @@ import { getAllTubeBendersWithOverlay } from "../lib/catalogOverlay";
 import { slugForProduct } from "../lib/ids";
 
 // Rebuild on demand so newly-completed model reviews appear as data is entered.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 3600;
 
 function siteBase(): string {
   return (
@@ -24,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/guide`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/scoring`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/scoring/changelog`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/about`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
   ];
 

@@ -1,0 +1,62 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Privacy | TubeBenderReviews",
+  description: "What TubeBenderReviews collects, why, and what it never does.",
+};
+
+const UPDATED = "December 21, 2026";
+
+export default function PrivacyPage() {
+  return (
+    <main className="container mx-auto max-w-3xl px-4 py-10 text-sm leading-relaxed">
+      <h1 className="text-2xl font-semibold">Privacy</h1>
+      <p className="mt-1 text-xs text-muted-foreground">Last updated {UPDATED}</p>
+
+      <h2 className="mt-8 text-lg font-semibold">The short version</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5">
+        <li>No advertising, no third-party trackers, no Google Analytics, and we never sell or share your data.</li>
+        <li>No tracking cookies. That is why there is no cookie banner.</li>
+        <li>We count visits anonymously so we know which pages are useful.</li>
+      </ul>
+
+      <h2 className="mt-8 text-lg font-semibold">Visit statistics</h2>
+      <p className="mt-2">
+        When a page loads, your browser sends a small anonymous note: the page, the site you came
+        from, any campaign tag in the link, rough device type, and country (from our host). To
+        count unique visitors we make a one-way code from your IP address and browser, mixed
+        with a secret that changes every day. We never store your IP address, and the code
+        can't be traced back to you or linked from one day to the next. We also count clicks to
+        manufacturers' websites and automated traffic (search engines, bots) to keep the site fast
+        and secure.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Things stored in your browser</h2>
+      <p className="mt-2">
+        Your compare list, column choices and light/dark theme are saved in your own browser so the
+        site remembers them. They never leave your device for tracking, and you can clear them any
+        time from your browser settings.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Contact form</h2>
+      <p className="mt-2">
+        If you contact us, we use your name, email and message only to reply and to verify your
+        email address. A photo you attach is held only until you confirm your email, then it is
+        reviewed. We don't add you to any mailing list.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Service providers</h2>
+      <p className="mt-2">
+        The site is hosted on Vercel, its data is stored with Neon, and confirmation emails are
+        sent by our email provider. They process data only to run the site.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Questions or deletion requests</h2>
+      <p className="mt-2">
+        Use the contact form on the <Link href="/about" className="underline">About</Link> page. We
+        will answer and delete anything you sent us on request.
+      </p>
+    </main>
+  );
+}

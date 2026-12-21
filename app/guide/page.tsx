@@ -7,7 +7,6 @@ import { computeSystemPrice } from "../../lib/systemPrice";
 import { titleOf, slugForProduct } from "../../lib/ids";
 
 // Live data (same public set and scores as the homepage and reviews).
-export const dynamic = "force-dynamic";
 
 function toOd(raw: unknown): number | null {
   const n = parseFloat(String(raw ?? "").replace(/[^0-9.]/g, ""));
@@ -23,6 +22,9 @@ function toList(raw: unknown): string[] {
 }
 
 /** /guide — the finder (real published models) plus the written buyer's guide. */
+// Cached (ISR). Admin publish refreshes it immediately.
+export const revalidate = 3600;
+
 export default async function GuidePage() {
   const all = await getAllTubeBendersWithOverlay();
   const { visible } = selectPublicModels(all);

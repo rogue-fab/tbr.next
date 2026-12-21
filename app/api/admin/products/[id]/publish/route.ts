@@ -1,3 +1,5 @@
+import { revalidatePath, revalidateTag } from "next/cache";
+import { CATALOG_CACHE_TAG } from "../../../../../../lib/catalogOverlay";
 // app/api/admin/products/[id]/publish/route.ts
 import { NextRequest } from "next/server";
 import { ok, badRequest } from "../../../../../../lib/http";
@@ -117,6 +119,9 @@ export async function POST(
       productId,
       actor,
     });
+    // Public pages are cached; refresh them now so the published change shows.
+    revalidateTag(CATALOG_CACHE_TAG);
+    revalidatePath("/", "layout");
 
     // Helpful for UI + debugging: return the canonical published object we just created.
     const published = await getLatestPublishedVersion(productId);
