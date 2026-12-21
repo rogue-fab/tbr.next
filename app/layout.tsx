@@ -48,7 +48,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                   <Link href="/about" className="underline">
                     About &amp; Disclosures
                   </Link>{" "}
-                  page.
+                  page ·{" "}
+                  <Link href="/privacy" className="underline">
+                    Privacy
+                  </Link>
                 </p>
               </div>
             </footer>
