@@ -18,6 +18,24 @@ import {
   clearAuthFailures,
 } from '../../../../lib/rateLimit';
 
+/** Best-effort: count a failed admin login (anonymous daily source hash, no IP stored). */
+async function noteFailedLogin(request: NextRequest, detail: string) {
+  try {
+    const a = await import('../../../../lib/analytics');
+    a.bump('atk', 'admin_login_fail', '/api/admin/auth', 1, 0, 'edge');
+    a.addSecurityEvent({
+      kind: 'admin_login_fail',
+      path: '/api/admin/auth',
+      detail,
+      source: a.dailyVisitorHash(getClientIp(request), ''),
+      ua: request.headers.get('user-agent'),
+    });
+    await a.maybeFlush();
+  } catch {
+    /* never affect login */
+  }
+}
+
 export async function POST(request: NextRequest) {
   const ip = getClientIp(request);
   const clientId = getClientId(request);
@@ -57,7 +75,8 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
-    // Wrong token: enforce lockout + rate limit
+    // Wrong token: count it for the security dashboard, then enforce lockout + rate limit
+    await noteFailedLogin(request, 'wrong token');
     const lockoutSeconds = await checkAuthLockout(clientId);
     if (lockoutSeconds !== null) {
       return Response.json(
@@ -85,6 +104,7 @@ export async function POST(request: NextRequest) {
     await recordAuthFailure(clientId);
     return badRequest('Invalid credentials');
   } catch {
+    await noteFailedLogin(request, 'malformed login request');
     await recordAuthFailure(clientId);
     return badRequest('Invalid credentials');
   }
