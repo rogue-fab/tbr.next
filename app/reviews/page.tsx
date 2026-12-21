@@ -8,8 +8,7 @@ import MadeInBadge from "../../components/MadeInBadge";
 import JsonLd from "../../components/JsonLd";
 import { itemListJsonLd } from "../../lib/jsonld";
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 3600;
 
 export const metadata = {
   title: "Tube Bender Reviews | TubeBenderReviews",

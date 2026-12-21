@@ -15,13 +15,13 @@
 
 import { getAllTubeBendersWithOverlay } from "../lib/catalogOverlay";
 import { selectPublicModels } from "../lib/completeness";
-import { getTempBannerSetting, DEFAULT_TEMP_BANNER_MESSAGE } from "../lib/appSettings";
+import { getTempBannerSettingCached, DEFAULT_TEMP_BANNER_MESSAGE } from "../lib/appSettings";
 
 export default async function TempBanner() {
   let enabled = true;
   let message = DEFAULT_TEMP_BANNER_MESSAGE;
   try {
-    const setting = await getTempBannerSetting();
+    const setting = await getTempBannerSettingCached();
     enabled = setting.enabled;
     message = setting.message;
   } catch {

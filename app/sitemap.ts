@@ -3,8 +3,7 @@ import { getAllTubeBendersWithOverlay } from "../lib/catalogOverlay";
 import { slugForProduct } from "../lib/ids";
 
 // Rebuild on demand so newly-completed model reviews appear as data is entered.
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 3600;
 
 function siteBase(): string {
   return (
