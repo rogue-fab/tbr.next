@@ -96,10 +96,7 @@ export default async function Page() {
       <section className="relative overflow-hidden">
         {/* Hero Background */}
         <div
-          className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-          style={{
-            backgroundImage: "url(/images/hero/hero-industrial.jpg)",
-          }}
+          className="absolute inset-0 bg-cover bg-center bg-no-repeat bg-[url('/images/hero/hero-industrial-1000.webp')] md:bg-[url('/images/hero/hero-industrial-1920.webp')]"
         />
 
         {/* Dark overlay to keep text readable */}

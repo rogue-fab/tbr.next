@@ -1,3 +1,4 @@
+import { displayImage } from "../../../lib/productImages";
 import React from "react";
 import Link from "next/link";
 import { getAllTubeBendersWithOverlay, findTubeBenderWithOverlay } from "../../../lib/catalogOverlay";
@@ -199,7 +200,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
 
   const title = titleOf(product);
   const compareHref = `/compare?ids=${encodeURIComponent(product.id)}`;
-  const img = imagePathForSlug(product.slug ?? product.id);
+  const img = displayImage(imagePathForSlug(product.slug ?? product.id), 1200);
  
 
   // Per-product score (total + breakdown) used both for the main score badge

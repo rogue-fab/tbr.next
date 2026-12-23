@@ -1,4 +1,5 @@
 'use client';
+import { displayImage } from "../../lib/productImages";
 import * as React from 'react';
 import Link from 'next/link';
 import { readIds, toggle, subscribe } from '../../lib/compare';
@@ -26,7 +27,6 @@ export type FinderModel = {
   image: string | null;
 };
 
-const FALLBACK_IMG = '/images/products/placeholder.png';
 
 const MATERIALS = [
   { value: 'steel', label: 'Mild steel / DOM', match: ['mild steel', 'dom', 'steel'] },
@@ -138,7 +138,7 @@ function ModelCard({ m, checks }: { m: FinderModel; checks: Check[] }) {
     <div className="border border-gray-200 dark:border-gray-700 rounded-lg p-5 flex flex-col sm:flex-row gap-4">
       <div className="h-24 w-full sm:w-36 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 flex-shrink-0">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={m.image || FALLBACK_IMG} alt={m.name} className="h-full w-full object-cover" loading="lazy" />
+        <img src={displayImage(m.image, 480)} alt={m.name} className="h-full w-full object-cover" loading="lazy" />
       </div>
       <div className="flex-1 min-w-0">
         <div className="flex flex-wrap items-baseline justify-between gap-2">

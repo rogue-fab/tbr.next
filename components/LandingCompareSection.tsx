@@ -1,5 +1,6 @@
 'use client';
 
+import { displayImage } from "../lib/productImages";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { TOTAL_POINTS } from "../lib/scoring";
@@ -8,7 +9,6 @@ import MadeInBadge from "./MadeInBadge";
 import { classifyOrigin } from "../lib/originDisplay";
 import { Hand, Wind, Zap } from "lucide-react";
 
-const FALLBACK_IMG = "/images/products/placeholder.png";
 
 export type LandingCompareRow = {
   id: string;
@@ -476,7 +476,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
             )}
             {filtered.map((row, index) => {
               const rank = index + 1;
-              const imgSrc = row.image || FALLBACK_IMG;
+              const imgSrc = displayImage(row.image, 480);
               return (
                 <tr
                   key={row.id}

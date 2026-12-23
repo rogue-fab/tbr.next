@@ -1141,7 +1141,7 @@ export default function ProductsTab() {
             <span className="font-semibold">*</span> directly influence scoring.
           </p>
           <p className="mt-1 text-xs text-gray-400">
-            Product photos are automatic. Each model loads{" "}
+            Product photos come from the site files, not from this form. Originals are named{" "}
             <code className="font-mono text-[0.7rem]">
               /images/products/&lt;slug-or-id&gt;.jpg
             </code>{" "}
@@ -1149,8 +1149,8 @@ export default function ProductsTab() {
             <code className="font-mono text-[0.7rem]">
               /public/images/products/
             </code>
-            . The filename is derived from the slug or id using only lowercase
-            letters, numbers, and dashes.
+            . Pages show small copies listed in lib/productImages.ts; models not
+            listed there show the shared placeholder.
           </p>
         </div>
         <div className="flex flex-col gap-2 text-sm md:items-start">
@@ -1881,11 +1881,11 @@ export default function ProductsTab() {
                   /public/images/products/{safeSlug}.jpg
                 </code>
                 <p className="mt-1 text-[0.65rem] text-gray-500">
-                  It will be served on the site as{" "}
+                  Then make the small copies and add the model in{" "}
                   <code className="font-mono text-[0.7rem]">
-                    /images/products/{safeSlug}.jpg
+                    lib/productImages.ts
                   </code>
-                  .
+                  . Until then the shared placeholder shows.
                 </p>
               </div>
               <div>
