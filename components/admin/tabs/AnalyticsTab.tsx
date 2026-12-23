@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Dashboard } from "../../../lib/analytics";
+import { ExecSummaryCard, useExecSummary } from "../analytics/ExecSummaryCard";
 import { Empty, fmt, Gauge, Histogram, pct, RankBars, SegBar, Sparkline, TimeChart } from "../analytics/charts";
 
 // Admin traffic + security dashboard. All data comes from /api/admin/analytics
@@ -120,6 +121,9 @@ export function AnalyticsTab() {
   const [copied, setCopied] = useState(false);
   const [data, setData] = useState<Dashboard | null>(null);
 
+  // Kept here (not in Overview) so switching sections or ranges doesn't reload it.
+  const exec = useExecSummary(data != null);
+
   const load = useCallback(async (r: Range) => {
     setLoading(true);
     setError(null);
@@ -227,7 +231,12 @@ export function AnalyticsTab() {
                 </div>
               </div>
             )}
-            {section === "overview" && <Overview d={data} />}
+            {section === "overview" && (
+              <div className="space-y-4">
+                <ExecSummaryCard summary={exec.summary} failed={exec.failed} />
+                <Overview d={data} />
+              </div>
+            )}
             {section === "audience" && <Audience d={data} />}
             {section === "engagement" && <Engagement d={data} />}
             {section === "bots" && <Bots d={data} />}

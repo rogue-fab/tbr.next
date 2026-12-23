@@ -6,6 +6,7 @@
 
 import type { Raw, RawAgg, RawEvent, RawSeries } from "./analytics";
 import { SCROLL_ORDER, WPM_ORDER } from "./analytics";
+import type { SummaryRow } from "./execSummary";
 
 function rng(seed: number) {
   let s = seed >>> 0;
@@ -226,4 +227,21 @@ export function demoRaw(o: { hours: number; since: Date; prevSince: Date; bucket
     prevVisitors: Math.round(humanPerDay * days * 0.9),
     events,
   };
+}
+
+/** Fake rows for the executive summary: search and AI lookups up, people flat. */
+export function demoSummaryRows(days: number): SummaryRow[] {
+  const spec: [string, string, string, number, number][] = [
+    // metric, d1, d2, per day now, per day before
+    ["view", "/", "", 100, 98], ["view", "/compare", "", 30, 31], ["view", "/reviews/roguefab-m625", "", 62, 36], ["view", "/guide", "", 40, 58],
+    ["land", "/", "", 120, 118], ["doc", "/", "", 158, 155],
+    ["ref", "www.google.com", "", 52, 36], ["ref", "www.bing.com", "", 8, 7], ["ref", "", "", 50, 66], ["ref", "chatgpt.com", "", 6, 5], ["ref", "perplexity.ai", "", 2, 2],
+    ["bot", "ChatGPT-User (OpenAI)", "ai", 44, 17], ["bot", "GPTBot (OpenAI)", "ai", 90, 88], ["bot", "Googlebot", "search", 260, 252],
+    ["out", "roguefab.com", "", 21, 20], ["out", "swagoffroad.com", "", 19, 20],
+    ["atk", "probe_wordpress", "", 31, 30], ["atk", "probe_secrets", "", 17, 18], ["atk", "admin_login_fail", "", 0.7, 0],
+  ];
+  return spec.flatMap(([metric, d1, d2, a, b]) => [
+    { w: "now" as const, metric, d1, d2, n: Math.round(a * days) },
+    { w: "prev" as const, metric, d1, d2, n: Math.round(b * days) },
+  ]);
 }

@@ -57,6 +57,7 @@ grant select, insert, update, delete on tbr_traffic_hourly, tbr_visitor_daily, t
 grant usage, select on sequence tbr_security_events_id_seq to robot_app;`;
 
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { baselineFor, buildExecSummary, normalizeVisit, recordVisit, summaryWindow, type AdminVisit, type ExecSummary, type SummaryRow } from "./execSummary";
 import { ATTACK_LABELS, CATEGORY_LABELS, isKnownGoodCategory, type BotCategory } from "./trafficClassify";
 
 // ---------------------------------------------------------------------------
@@ -722,6 +723,64 @@ export async function getTrafficDashboard(hours: number): Promise<Dashboard> {
       prevVisitors: (prevV[0] as { v?: number } | undefined)?.v ?? 0,
       events: (events as unknown as (RawEvent & { at: Date | string })[]).map((e) => ({ ...e, at: new Date(e.at).toISOString() })),
     });
+  } catch (err) {
+    if (isMissingTable(err)) throw new TablesMissingError();
+    throw err;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Executive summary (since the owner's last visit). Runs only when the admin
+// dashboard is opened; the logic is in lib/execSummary.ts.
+
+const VISIT_KEY = "admin_analytics_visit";
+let demoVisit: AdminVisit | null | undefined;
+
+async function readVisit(): Promise<AdminVisit | null> {
+  if (demoMode()) return (demoVisit ??= { start: Date.now() - 3.2 * 86_400_000, last: Date.now() - 3 * 86_400_000, prev: null });
+  const { sql } = await import("./db");
+  const rows = await sql`select value from app_settings where key = ${VISIT_KEY} limit 1`;
+  return normalizeVisit(rows[0]?.value);
+}
+
+/** Called once the dashboard has been on screen for 5 seconds, and again on leaving it. */
+export async function saveAdminVisit(): Promise<void> {
+  const next = recordVisit(await readVisit(), Date.now());
+  if (demoMode()) {
+    demoVisit = next;
+    return;
+  }
+  const { sql } = await import("./db");
+  await sql`
+    insert into app_settings (key, value, updated_at) values (${VISIT_KEY}, ${sql.json(next)}, now())
+    on conflict (key) do update set value = excluded.value, updated_at = now()`;
+}
+
+export async function getExecSummary(): Promise<ExecSummary> {
+  const mode = demoMode();
+  if (mode === "missing") throw new TablesMissingError();
+  const now = Date.now();
+  const lastSeen = baselineFor(await readVisit(), now);
+  const win = summaryWindow(lastSeen, now);
+  if (mode) {
+    const { demoSummaryRows } = await import("./analyticsDemo");
+    const rows = mode === "empty" ? [] : demoSummaryRows((win.until - win.since) / 86_400_000);
+    return buildExecSummary({ win, lastSeen, rows, firstHour: mode === "empty" ? null : 0 });
+  }
+  const { sql } = await import("./db");
+  try {
+    const [rows, first] = await Promise.all([
+      sql`select case when hour >= ${new Date(win.since)} then 'now' else 'prev' end w,
+                 metric, d1, case when metric = 'bot' then d2 else '' end d2, sum(n)::float8 n
+          from tbr_traffic_hourly
+          where metric in ('view','land','doc','ref','bot','out','atk')
+            and ((hour >= ${new Date(win.since)} and hour < ${new Date(win.until)})
+              or (hour >= ${new Date(win.prevSince)} and hour < ${new Date(win.prevUntil)}))
+          group by 1, 2, 3, 4`,
+      sql`select min(hour) h from tbr_traffic_hourly`,
+    ]);
+    const h = first[0]?.h;
+    return buildExecSummary({ win, lastSeen, rows: rows as unknown as SummaryRow[], firstHour: h ? new Date(h).getTime() : null });
   } catch (err) {
     if (isMissingTable(err)) throw new TablesMissingError();
     throw err;

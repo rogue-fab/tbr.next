@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "What TubeBenderReviews collects, why, and what it never does.",
 };
 
-const UPDATED = "December 21, 2026";
+const UPDATED = "December 23, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -24,12 +24,31 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-lg font-semibold">Visit statistics</h2>
       <p className="mt-2">
         When a page loads, your browser sends a small anonymous note: the page, the site you came
-        from, any campaign tag in the link, rough device type, and country (from our host). To
+        from, any campaign tag in the link, your browser and device type, and country (from our host). To
         count unique visitors we make a one-way code from your IP address and browser, mixed
         with a secret that changes every day. We never store your IP address, and the code
         can't be traced back to you or linked from one day to the next. We also count clicks to
-        manufacturers' websites and automated traffic (search engines, bots) to keep the site fast
-        and secure.
+        manufacturers' websites.
+      </p>
+      <p className="mt-2">
+        When you leave a page, your browser also tells us how long the page was on screen, how far
+        you scrolled and how many times you clicked, tapped or typed (never what you typed). We use
+        that to estimate reading time.
+      </p>
+      <p className="mt-2">
+        To learn how many visits we can't measure, we check your browser's time zone against
+        the time zone of your connection, whether an ad blocker is running, whether cookies are off,
+        and whether Do Not Track or Global Privacy Control is on. All of this is added into hourly
+        totals. For each daily code we keep only the date and how many pages it viewed, not which
+        pages.
+      </p>
+
+      <h2 className="mt-8 text-lg font-semibold">Security</h2>
+      <p className="mt-2">
+        We count automated traffic such as search engines and bots. When a request looks like an
+        attack, we may keep a sample of it for about 45 days: the time, the address requested, the
+        browser name it gave and an anonymous code that changes daily. We don't store its IP
+        address.
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">Things stored in your browser</h2>

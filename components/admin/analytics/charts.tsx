@@ -4,7 +4,7 @@
 // Colors come from CSS variables defined in AnalyticsTab (light + dark steps of
 // a colorblind-validated palette). Text always uses text inks, never series color.
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 export const fmt = (n: number | null | undefined, digits = 0): string => {
   if (n == null || !Number.isFinite(n)) return "–";
@@ -50,7 +50,18 @@ export function TimeChart({
   height?: number;
   width?: number;
 }) {
-  const W = width;
+  // Draw at the real on-screen width so labels stay readable on a phone.
+  const boxRef = useRef<HTMLDivElement>(null);
+  const [W, setW] = useState(width);
+  useEffect(() => {
+    const el = boxRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => {
+      if (e.contentRect.width > 0) setW(Math.round(e.contentRect.width));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const H = height;
   const pad = { l: 44, r: 12, t: 12, b: 26 };
   const [hover, setHover] = useState<number | null>(null);
@@ -61,7 +72,7 @@ export function TimeChart({
     for (const r of rows) for (const d of defs) m = Math.max(m, Number(r[d.key] ?? 0));
     return niceMax(m);
   }, [rows, defs]);
-  if (n === 0) return <Empty />;
+  if (n === 0) return <div ref={boxRef}><Empty /></div>;
   const iw = W - pad.l - pad.r;
   const ih = H - pad.t - pad.b;
   const hasBars = defs.some((d) => d.kind === "bar");
@@ -82,7 +93,7 @@ export function TimeChart({
   };
 
   return (
-    <div className="relative">
+    <div ref={boxRef} className="relative">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
@@ -102,7 +113,7 @@ export function TimeChart({
         ))}
         {rows.map((r, i) =>
           i % labelEvery === 0 ? (
-            <text key={i} x={xAt(i)} y={H - 6} textAnchor="middle" className="fill-gray-500 dark:fill-gray-400" fontSize={11}>
+            <text key={i} x={xAt(i)} y={H - 6} textAnchor={!hasBars && n > 1 && i === n - 1 ? "end" : "middle"} className="fill-gray-500 dark:fill-gray-400" fontSize={11}>
               {tLabel(String(r.t), bucket)}
             </text>
           ) : null,

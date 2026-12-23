@@ -14,24 +14,23 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      <header className="border-b bg-white">
+    <div style={fullBleed} className="min-h-screen bg-gray-50 dark:bg-gray-950">
+      <header className="border-b border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-900">
         <div
-          style={fullBleed}
           className="flex items-center justify-between px-4 py-3"
         >
           <div>
-            <h1 className="text-sm font-semibold text-gray-900">
+            <h1 className="text-sm font-semibold text-gray-900 dark:text-gray-50">
               TubeBenderReviews Admin
             </h1>
-            <span className="text-xs text-gray-500">
+            <span className="text-xs text-gray-500 dark:text-gray-400">
               Scoring overlay editor
             </span>
           </div>
           <AdminHeaderActions />
         </div>
       </header>
-      <main style={fullBleed} className="px-4 py-8">
+      <main className="px-4 py-8">
         {children}
       </main>
     </div>
