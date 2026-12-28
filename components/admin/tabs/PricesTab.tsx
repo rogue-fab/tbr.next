@@ -1,0 +1,224 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { money, type PriceAuditItem, type PriceDecision, type PriceVerdict } from "../../../lib/priceAudit";
+
+type Row = PriceAuditItem & { key: string; verdict: PriceVerdict; reasons: string[]; decision: PriceDecision | null; outdated: boolean };
+type Snap = { entry: number | null; score: number | null };
+type Model = { id: string; name: string; slug: string; items: Row[]; approved: number; before: Snap; after: Snap };
+type Data = { updatedAt: string; models: Model[] };
+type Filter = "todo" | PriceVerdict | "all";
+
+const LOOK: Record<PriceVerdict, { label: string; chip: string; edge: string; meaning: string }> = {
+  risky: { label: "Risky", chip: "bg-red-100 text-red-800", edge: "bg-red-500", meaning: "Something contradicts this change. Open the page before you answer." },
+  check: { label: "Needs a look", chip: "bg-amber-100 text-amber-900", edge: "bg-amber-400", meaning: "Nothing contradicts it, but some proof is missing." },
+  trusted: { label: "Likely right", chip: "bg-emerald-100 text-emerald-800", edge: "bg-emerald-500", meaning: "The original price checks out and the new one has held for weeks." },
+  unverified: { label: "Can't find it", chip: "bg-gray-200 text-gray-800", edge: "bg-gray-400", meaning: "The published price isn't on the page today." },
+  confirmed: { label: "Unchanged", chip: "bg-sky-100 text-sky-800", edge: "bg-sky-400", meaning: "The page still shows the published price." },
+};
+const ORDER: PriceVerdict[] = ["risky", "check", "trusted", "unverified", "confirmed"];
+
+const day = (s: string) => {
+  const d = new Date(s.length === 10 ? s + "T12:00:00" : s);
+  return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+const needsAnswer = (r: Row) => !r.outdated && !r.decision && r.verdict !== "confirmed";
+
+function Step({ title, value, sub, tone }: { title: string; value: string; sub: React.ReactNode; tone?: "good" | "bad" }) {
+  return (
+    <div className="min-w-0 rounded-md bg-gray-50 px-3 py-2">
+      <div className="text-xs text-gray-600">{title}</div>
+      <div className={`text-lg font-semibold tabular-nums ${tone === "bad" ? "text-red-700" : tone === "good" ? "text-emerald-700" : "text-gray-900"}`}>{value}</div>
+      <div className="text-xs text-gray-600">{sub}</div>
+    </div>
+  );
+}
+
+const Out = ({ href, children }: { href: string; children: React.ReactNode }) => (
+  <a href={href} target="_blank" rel="noopener noreferrer" className="text-[length:inherit] font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900">{children}</a>
+);
+
+function PriceRow({ r, busy, onAnswer }: { r: Row; busy: boolean; onAnswer: (r: Row, a: "yes" | "no" | null, note?: string) => void }) {
+  const [note, setNote] = useState("");
+  const [noting, setNoting] = useState(false);
+  const look = LOOK[r.verdict];
+  const changed = r.current.state === "changed";
+  const seen = r.release.observations.filter((o) => o.value != null);
+  const btn = "min-h-[40px] rounded-md px-4 text-sm font-semibold disabled:opacity-50";
+
+  return (
+    <li className="relative py-4 pl-5 pr-4">
+      <span aria-hidden className={`absolute inset-y-0 left-0 w-1 ${look.edge}`} />
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="text-sm font-semibold text-gray-900">{r.label}</h4>
+        <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${look.chip}`}>{look.label}</span>
+      </div>
+
+      <div className="mt-2 grid gap-2 sm:grid-cols-3">
+        <Step title="We published" value={money(r.published)} sub={<>recorded {day(r.publishedDate)}</>} />
+        <Step
+          title="The page showed back then"
+          value={r.release.state === "unknown" ? "No proof" : r.release.value != null ? money(r.release.value) : "Not on it"}
+          tone={r.release.state === "match" ? "good" : r.release.state === "mismatch" ? "bad" : undefined}
+          sub={
+            r.release.observations.length ? (
+              <>copies from {r.release.observations.map((o, n) => <span key={o.date}>{n > 0 && ", "}{o.url ? <Out href={o.url}>{day(o.date)}</Out> : `${day(o.date)} (ours)`}</span>)}</>
+            ) : "no dated copy found"
+          }
+        />
+        <Step
+          title="The page shows now"
+          value={r.current.state === "not-found" || r.current.value == null ? "Not found" : money(r.current.value)}
+          sub={<>{day(r.current.checkedAt)}, {r.current.streak === 1 ? "first check" : `${r.current.streak} checks in a row`}</>}
+        />
+      </div>
+
+      {r.reasons.length > 0 && (
+        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-gray-700">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
+      )}
+      {(r.release.note || r.current.note) && (
+        <p className="mt-1 max-w-3xl text-sm text-gray-600">{[r.release.note, r.current.note].filter(Boolean).join(" ")}</p>
+      )}
+      {r.release.state === "mismatch" && seen.length > 1 && seen[0].value !== seen[seen.length - 1].value && (
+        <p className="mt-1 text-sm text-gray-600">Dated copies: {seen.map((o) => `${money(o.value!)} on ${day(o.date)}`).join(", ")}.</p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        <Out href={r.current.url}>Open the maker&apos;s page</Out>
+        {r.outdated ? (
+          <span className="text-sm text-gray-600">You&apos;ve edited this price since the check. The next check will pick it up.</span>
+        ) : r.verdict === "confirmed" ? null : r.decision ? (
+          <span className="flex flex-wrap items-center gap-2 text-sm">
+            <span className={r.decision.answer === "yes" ? "font-semibold text-emerald-700" : "font-semibold text-red-700"}>
+              {r.decision.answer === "yes" ? (changed ? `You approved ${money(r.decision.value)}` : "You confirmed our price") : changed ? "You rejected this change" : "You said our price is wrong"}
+            </span>
+            {r.decision.note && <span className="text-gray-600">({r.decision.note})</span>}
+            <button type="button" disabled={busy} onClick={() => onAnswer(r, null)} className="min-h-[40px] px-2 text-gray-600 underline">Undo</button>
+          </span>
+        ) : (
+          <span className="flex flex-wrap items-center gap-2">
+            <span className="text-sm font-medium text-gray-900">{changed ? `Is ${money(r.current.value!)} right?` : `Is ${money(r.published)} still right?`}</span>
+            <button type="button" disabled={busy} onClick={() => onAnswer(r, "yes")} className={`${btn} ${r.verdict === "trusted" ? "bg-emerald-700 text-white hover:bg-emerald-800" : "border border-gray-400 bg-white text-gray-900 hover:bg-gray-50"}`}>Yes</button>
+            <button type="button" disabled={busy} onClick={() => setNoting(true)} className={`${btn} border border-gray-400 bg-white text-gray-900 hover:bg-gray-50`}>No</button>
+          </span>
+        )}
+      </div>
+      {noting && !r.decision && (
+        <form className="mt-2 flex flex-wrap items-center gap-2" onSubmit={(e) => { e.preventDefault(); setNoting(false); onAnswer(r, "no", note); }}>
+          <label className="sr-only" htmlFor={`note-${r.key}`}>What&apos;s wrong</label>
+          <input id={`note-${r.key}`} value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} autoFocus placeholder="What's wrong? Optional, e.g. that's the 90° die"
+            className="min-h-[40px] w-full max-w-md rounded-md border border-gray-400 bg-white px-3 text-sm text-gray-900 placeholder:text-gray-500" />
+          <button type="submit" disabled={busy} className={`${btn} bg-gray-900 text-white`}>Save as No</button>
+          <button type="button" onClick={() => setNoting(false)} className="min-h-[40px] px-2 text-sm text-gray-600 underline">Cancel</button>
+        </form>
+      )}
+    </li>
+  );
+}
+
+export function PricesTab() {
+  const [data, setData] = useState<Data | null>(null);
+  const [state, setState] = useState<"loading" | "ready" | "empty" | "error">("loading");
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [filter, setFilter] = useState<Filter>("todo");
+  const [confirming, setConfirming] = useState<string | null>(null);
+  // Rows answered in this sitting stay on screen, so Undo doesn't vanish with the click.
+  const [kept, setKept] = useState<Set<string>>(new Set());
+
+  const load = useCallback(async () => {
+    try {
+      const j = await fetch("/api/admin/price-audit", { cache: "no-store" }).then((r) => r.json());
+      if (!j?.ok) throw new Error(j?.error);
+      setData(j.data);
+      setState(j.data ? "ready" : "empty");
+    } catch {
+      setState((s) => (s === "ready" ? s : "error"));
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const post = async (id: string, body: object, done?: string) => {
+    setBusy(id);
+    setMsg(null);
+    try {
+      const j = await fetch("/api/admin/price-audit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((r) => r.json());
+      if (!j?.ok) throw new Error(j?.error || "That didn't save.");
+      await load();
+      if (done) setMsg({ ok: true, text: done });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error && e.message ? e.message : "That didn't save. Check your connection and try again." });
+    } finally {
+      setBusy(null);
+    }
+  };
+  const answer = (r: Row, a: "yes" | "no" | null, note?: string) => {
+    setKept((k) => new Set(k).add(r.key));
+    void post(r.key, { action: "answer", key: r.key, answer: a, value: r.current.state === "changed" ? r.current.value : r.published, note });
+  };
+
+  const rows = useMemo(() => data?.models.flatMap((m) => m.items) ?? [], [data]);
+  const count = (f: Filter) => (f === "all" ? rows.length : f === "todo" ? rows.filter(needsAnswer).length : rows.filter((r) => r.verdict === f).length);
+  const show = (r: Row) => filter === "all" || (filter === "todo" ? needsAnswer(r) || kept.has(r.key) : r.verdict === filter);
+
+  if (state === "loading") return <p className="text-sm text-gray-600">Loading prices…</p>;
+  if (state === "error") return <p className="text-sm text-red-700">Couldn&apos;t load prices. Reload the page to try again.</p>;
+  if (state === "empty" || !data) return <p className="text-sm text-gray-700">No price check has been saved here yet. The next one runs Monday morning.</p>;
+
+  const filters: { id: Filter; label: string }[] = [{ id: "todo", label: "Needs an answer" }, ...ORDER.map((v) => ({ id: v as Filter, label: LOOK[v].label })), { id: "all", label: "All" }];
+  const models = data.models.map((m) => ({ ...m, shown: m.items.filter(show).sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict)) })).filter((m) => m.shown.length || m.approved);
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-lg font-semibold text-gray-900">Prices</h2>
+        <p className="mt-1 max-w-3xl text-sm text-gray-600">
+          Each price as we published it, what the maker&apos;s page showed back then, and what it shows now. Last checked {day(data.updatedAt)}.
+          Your answers save right away. The site only changes when you press Publish.
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Show prices">
+        {filters.map((f) => (
+          <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setKept(new Set()); }}
+            className={`min-h-[40px] rounded-full border px-3 text-sm ${filter === f.id ? "border-gray-900 bg-gray-900 text-white" : "border-gray-300 bg-white text-gray-800 hover:bg-gray-50"}`}>
+            {f.label} <span className="tabular-nums opacity-80">{count(f.id)}</span>
+          </button>
+        ))}
+      </div>
+      {filter !== "todo" && filter !== "all" && <p className="text-sm text-gray-600">{LOOK[filter].meaning}</p>}
+      <div aria-live="polite">{msg && <p className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}</div>
+
+      {models.length === 0 && <p className="rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-700">{filter === "todo" ? "Nothing needs an answer right now." : "No prices in this group."}</p>}
+
+      {models.map((m) => (
+        <section key={m.id} className="overflow-hidden rounded-lg border border-gray-200 bg-white" aria-label={m.name}>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 px-4 py-3">
+            <h3 className="font-semibold text-gray-900">{m.name}</h3>
+            {m.approved > 0 && (
+              <div className="flex flex-wrap items-center gap-3 text-sm text-gray-700">
+                <span className="tabular-nums">
+                  Starting price {m.before.entry != null ? money(m.before.entry) : "none"} → {m.after.entry != null ? money(m.after.entry) : "none"}, score {m.before.score ?? "none"} → {m.after.score ?? "none"}
+                </span>
+                {confirming === m.id ? (
+                  <>
+                    <button type="button" disabled={busy !== null} className="min-h-[40px] rounded-md bg-gray-900 px-4 font-semibold text-white disabled:opacity-50"
+                      onClick={() => { setConfirming(null); void post(m.id, { action: "publish", productId: m.id }, `${m.name}: ${m.approved} ${m.approved === 1 ? "price is" : "prices are"} live.`); }}>
+                      Put {m.approved === 1 ? "it" : `all ${m.approved}`} on the live site
+                    </button>
+                    <button type="button" className="min-h-[40px] px-2 underline" onClick={() => setConfirming(null)}>Cancel</button>
+                  </>
+                ) : (
+                  <button type="button" disabled={busy !== null} onClick={() => setConfirming(m.id)} className="min-h-[40px] rounded-md bg-gray-900 px-4 font-semibold text-white disabled:opacity-50">
+                    {busy === m.id ? "Publishing…" : `Publish ${m.approved} ${m.approved === 1 ? "price" : "prices"}`}
+                  </button>
+                )}
+              </div>
+            )}
+          </header>
+          <ul className="divide-y divide-gray-200">{m.shown.map((r) => <PriceRow key={r.key} r={r} busy={busy !== null} onAnswer={answer} />)}</ul>
+        </section>
+      ))}
+    </div>
+  );
+}
