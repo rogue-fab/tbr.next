@@ -1,12 +1,17 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import type { MathKind, MathLine, MathSum } from "../../../lib/priceMath";
 import { money, type PriceAuditItem, type PriceDecision, type PriceVerdict } from "../../../lib/priceAudit";
 
-type Row = PriceAuditItem & { key: string; verdict: PriceVerdict; reasons: string[]; decision: PriceDecision | null; outdated: boolean };
+type Row = PriceAuditItem & { key: string; verdict: PriceVerdict; reasons: string[]; decision: PriceDecision | null; outdated: boolean; mathProblem: boolean };
 type Snap = { entry: number | null; score: number | null };
 type Model = { id: string; name: string; slug: string; items: Row[]; approved: number; before: Snap; after: Snap };
-type Data = { updatedAt: string; models: Model[] };
+type Math = {
+  id: string; productId: string; name: string; kind: MathKind; title: string; why: string; links: { label: string; url: string }[];
+  canFix: boolean; edited: boolean; dismissed: { note?: string } | null; sums: MathSum[]; before: Snap; after: Snap | null;
+};
+type Data = { updatedAt: string; models: Model[]; math: Math[] };
 type Filter = "todo" | PriceVerdict | "all";
 
 const LOOK: Record<PriceVerdict, { label: string; chip: string; edge: string; meaning: string }> = {
@@ -22,7 +27,7 @@ const day = (s: string) => {
   const d = new Date(s.length === 10 ? s + "T12:00:00" : s);
   return Number.isNaN(d.getTime()) ? s : d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 };
-const needsAnswer = (r: Row) => !r.outdated && !r.decision && r.verdict !== "confirmed";
+const needsAnswer = (r: Row) => !r.outdated && !r.mathProblem && !r.decision && r.verdict !== "confirmed";
 
 function Step({ title, value, sub, tone }: { title: string; value: string; sub: React.ReactNode; tone?: "good" | "bad" }) {
   return (
@@ -85,7 +90,9 @@ function PriceRow({ r, busy, onAnswer }: { r: Row; busy: boolean; onAnswer: (r: 
 
       <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
         <Out href={r.current.url}>Open the maker&apos;s page</Out>
-        {r.outdated ? (
+        {r.mathProblem ? (
+          <span className="font-medium text-violet-800">Part of a price math problem. Settle that first, at the top of this page.</span>
+        ) : r.outdated ? (
           <span className="text-sm text-gray-600">You&apos;ve edited this price since the check. The next check will pick it up.</span>
         ) : r.verdict === "confirmed" ? null : r.decision ? (
           <span className="flex flex-wrap items-center gap-2 text-sm">
@@ -112,6 +119,68 @@ function PriceRow({ r, busy, onAnswer }: { r: Row; busy: boolean; onAnswer: (r: 
           <button type="button" onClick={() => setNoting(false)} className="min-h-[40px] px-2 text-sm text-gray-600 underline">Cancel</button>
         </form>
       )}
+    </li>
+  );
+}
+
+const KIND: Record<MathKind, string> = {
+  double: "Counted twice", extra: "Counts a part it doesn't need", missing: "Missing a part",
+  "other-seller": "Uses another store's price", discount: "Maker sells the set for less", order: "Lowest is above highest",
+};
+
+function Sum({ title, parts, total, tone }: { title: string; parts: MathLine[]; total: number; tone: "wrong" | "right" }) {
+  return (
+    <div className="grid gap-x-3 sm:grid-cols-[5.5rem_1fr]">
+      <span className="text-sm font-semibold text-gray-900">{title}</span>
+      <span className="flex flex-wrap items-baseline gap-x-2 text-sm tabular-nums text-gray-700">
+        {parts.map((l, i) => (
+          <span key={l.label} className="whitespace-nowrap">
+            {i > 0 && <span aria-hidden className="mr-2 text-gray-500">+</span>}
+            {l.label} <span className={l.wrong ? "font-semibold text-red-700 underline decoration-wavy underline-offset-4" : "text-gray-900"}>{money(l.amount)}</span>
+          </span>
+        ))}
+        <span className={`whitespace-nowrap font-semibold ${tone === "wrong" ? "text-red-700" : "text-emerald-700"}`}>= {money(total)}</span>
+      </span>
+    </div>
+  );
+}
+
+function MathCard({ m, busy, onFix, onDismiss }: { m: Math; busy: boolean; onFix: () => void; onDismiss: (d: boolean) => void }) {
+  const [sure, setSure] = useState(false);
+  const btn = "min-h-[40px] rounded-md px-4 text-sm font-semibold disabled:opacity-50";
+  return (
+    <li className="px-4 py-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <h4 className="font-semibold text-gray-900">{m.name}</h4>
+        <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-semibold text-violet-900">{KIND[m.kind]}</span>
+      </div>
+      <p className="mt-1 text-sm font-medium text-gray-900">{m.title}</p>
+      <div className="mt-3 space-y-3">
+        {m.sums.map((x) => (
+          <div key={x.end} className="space-y-1 rounded-md bg-gray-50 px-3 py-2">
+            <div className="text-xs text-gray-600">{x.end === "lowest" ? "Starting price (this one sets the score)" : "Highest price"}</div>
+            <Sum title="Site adds" parts={x.now} total={x.nowTotal} tone="wrong" />
+            {x.fixed && x.fixedTotal != null && <Sum title="Should be" parts={x.fixed} total={x.fixedTotal} tone="right" />}
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 max-w-3xl text-sm text-gray-700">{m.why}</p>
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+        {m.links.map((l) => <Out key={l.url} href={l.url}>{l.label}</Out>)}
+        {m.after && <span className="tabular-nums text-gray-700">{m.before.score === m.after.score ? <>Score stays {m.after.score ?? "none"}</> : <>Score {m.before.score ?? "none"} → <strong>{m.after.score ?? "none"}</strong></>}</span>}
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        {m.canFix && (sure ? (
+          <>
+            <button type="button" disabled={busy} onClick={() => { setSure(false); onFix(); }} className={`${btn} bg-gray-900 text-white`}>Yes, change the live site</button>
+            <button type="button" onClick={() => setSure(false)} className="min-h-[40px] px-2 text-sm text-gray-600 underline">Cancel</button>
+          </>
+        ) : (
+          <button type="button" disabled={busy} onClick={() => setSure(true)} className={`${btn} bg-violet-800 text-white hover:bg-violet-900`}>Fix the math</button>
+        ))}
+        {!sure && <button type="button" disabled={busy} onClick={() => onDismiss(true)} className={`${btn} border border-gray-400 bg-white text-gray-900 hover:bg-gray-50`}>Leave as is</button>}
+        {!m.canFix && <span className="text-sm text-gray-600">{m.edited ? "You've edited these prices since this was found. Check them in Products." : "No single right number here. Change it in Products if you want to."}</span>}
+      </div>
     </li>
   );
 }
@@ -161,6 +230,8 @@ export function PricesTab() {
   const count = (f: Filter) => (f === "all" ? rows.length : f === "todo" ? rows.filter(needsAnswer).length : rows.filter((r) => r.verdict === f).length);
   const show = (r: Row) => filter === "all" || (filter === "todo" ? needsAnswer(r) || kept.has(r.key) : r.verdict === filter);
 
+  const open = data?.math.filter((m) => !m.dismissed) ?? [], left = data?.math.filter((m) => m.dismissed) ?? [];
+
   if (state === "loading") return <p className="text-sm text-gray-600">Loading prices…</p>;
   if (state === "error") return <p className="text-sm text-red-700">Couldn&apos;t load prices. Reload the page to try again.</p>;
   if (state === "empty" || !data) return <p className="text-sm text-gray-700">No price check has been saved here yet. The next one runs Monday morning.</p>;
@@ -174,10 +245,37 @@ export function PricesTab() {
         <h2 className="text-lg font-semibold text-gray-900">Prices</h2>
         <p className="mt-1 max-w-3xl text-sm text-gray-600">
           Each price as we published it, what the maker&apos;s page showed back then, and what it shows now. Last checked {day(data.updatedAt)}.
-          Your answers save right away. The site only changes when you press Publish.
+          Your answers save right away. The site only changes when you press Publish or fix the math.
         </p>
       </div>
 
+      {open.length > 0 && (
+        <section aria-labelledby="math-h" className="overflow-hidden rounded-lg border-2 border-violet-700 bg-white">
+          <header className="bg-violet-800 px-4 py-3 text-white">
+            <h3 id="math-h" className="text-base font-semibold text-white">{open.length} price math {open.length === 1 ? "problem" : "problems"}</h3>
+            <p className="mt-0.5 max-w-3xl text-sm text-violet-100">These are not price changes. We&apos;re adding up the wrong parts, so the total on the site is wrong, and sometimes the score too.</p>
+          </header>
+          <ul className="divide-y divide-gray-200">
+            {open.map((m) => (
+              <MathCard key={m.id} m={m} busy={busy !== null}
+                onFix={() => void post(m.id, { action: "math-fix", id: m.id }, `${m.name}: the math is fixed on the live site.`)}
+                onDismiss={() => void post(m.id, { action: "math-dismiss", id: m.id, dismissed: true })} />
+            ))}
+          </ul>
+        </section>
+      )}
+      {left.length > 0 && (
+        <details className="rounded-lg border border-gray-200 bg-white px-4 py-3 text-sm text-gray-700">
+          <summary className="cursor-pointer font-medium text-gray-900">{left.length} math {left.length === 1 ? "problem" : "problems"} you left as is</summary>
+          <ul className="mt-2 space-y-1">{left.map((m) => (
+            <li key={m.id} className="flex flex-wrap items-center gap-2">{m.name}: {m.title}
+              <button type="button" disabled={busy !== null} onClick={() => void post(m.id, { action: "math-dismiss", id: m.id, dismissed: false })} className="min-h-[40px] px-2 underline">Bring back</button></li>
+          ))}</ul>
+        </details>
+      )}
+      <div aria-live="polite">{msg && <p className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}</div>
+
+      <h3 className="pt-2 text-base font-semibold text-gray-900">Price changes</h3>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Show prices">
         {filters.map((f) => (
           <button key={f.id} type="button" aria-pressed={filter === f.id} onClick={() => { setFilter(f.id); setKept(new Set()); }}
@@ -187,7 +285,6 @@ export function PricesTab() {
         ))}
       </div>
       {filter !== "todo" && filter !== "all" && <p className="text-sm text-gray-600">{LOOK[filter].meaning}</p>}
-      <div aria-live="polite">{msg && <p className={`rounded-md px-3 py-2 text-sm ${msg.ok ? "bg-emerald-50 text-emerald-900" : "bg-red-50 text-red-800"}`}>{msg.text}</p>}</div>
 
       {models.length === 0 && <p className="rounded-lg border border-gray-200 bg-white p-4 text-sm text-gray-700">{filter === "todo" ? "Nothing needs an answer right now." : "No prices in this group."}</p>}
 

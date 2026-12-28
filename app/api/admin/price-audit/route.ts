@@ -9,8 +9,11 @@ import { computeSystemPrice } from "../../../../lib/systemPrice";
 import { titleOf } from "../../../../lib/ids";
 import { itemKey, judgePrice, liveDecision, parsePrice } from "../../../../lib/priceAudit";
 import {
-  PriceApplyError, getPriceAudit, getPriceDecisions, publishApprovedPrices, savePriceDecision,
+  PriceApplyError, currentProblems, getPriceAudit, getPriceDecisions, getPriceMath,
+  publishApprovedPrices, publishMathFix, savePriceDecision,
 } from "../../../../lib/priceAuditRepo";
+
+import { mathKey, mathSums, problemFields, withFix } from "../../../../lib/priceMath";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -22,12 +25,22 @@ const fail = (error: string, status: number) => NextResponse.json({ ok: false, e
 export async function GET(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
   try {
-    const [audit, decisions, products] = await Promise.all([
-      getPriceAudit(), getPriceDecisions(), getAllTubeBendersWithOverlay() as Promise<any[]>,
+    const [audit, decisions, saved, products] = await Promise.all([
+      getPriceAudit(), getPriceDecisions(), getPriceMath(), getAllTubeBendersWithOverlay() as Promise<any[]>,
     ]);
     if (!audit) return NextResponse.json({ ok: true, data: null }, noStore);
 
     const byId = new Map(products.map((p) => [String(p.id), p]));
+    const view = (x: any) => ({ entry: computeSystemPrice(x).entry ?? null, score: getProductScore(x).total });
+    const math = products.filter((p) => p.active).flatMap((p) => currentProblems(p, saved, decisions).map((m) => ({
+      id: m.id, productId: m.productId, name: titleOf(p), kind: m.kind, title: m.title, why: m.why, links: m.links,
+      canFix: !!m.fix && !m.edited, edited: m.edited, dismissed: m.dismissed ? { note: m.dismissed.note } : null,
+      sums: mathSums(m, p), before: view(p), after: m.fix ? view(withFix(m, p)) : null, fields: problemFields(m),
+    })));
+    // Biggest effect first: score, then starting price.
+    const effect = (m: (typeof math)[number]) => (m.after ? Math.abs((m.after.score ?? 0) - (m.before.score ?? 0)) * 1e6 + Math.abs((m.after.entry ?? 0) - (m.before.entry ?? 0)) : 0);
+    math.sort((a, b) => effect(b) - effect(a));
+    const stuck = new Set(math.filter((m) => !m.dismissed).flatMap((m) => m.fields.map((f) => `${m.productId}.${f}`)));
     const models = [...new Set(audit.items.map((i) => i.productId))].flatMap((id) => {
       const p = byId.get(id);
       if (!p) return [];
@@ -37,22 +50,23 @@ export async function GET(request: NextRequest) {
         ...judgePrice(i),
         decision: liveDecision(i, decisions[itemKey(i)]),
         // The live price was edited since this check, so the comparison no longer applies.
+        mathProblem: i.fields.some((k) => stuck.has(`${id}.${k}`)),
         outdated: i.fields.some((k) => parsePrice(p[k]) !== i.published),
       }));
-      const approved = items.filter((i) => !i.outdated && i.current.state === "changed" && i.decision?.answer === "yes");
+      const approved = items.filter((i) => !i.outdated && !i.mathProblem && i.current.state === "changed" && i.decision?.answer === "yes");
       const after = { ...p };
       for (const i of approved) for (const k of i.fields) after[k] = String(i.current.value);
-      const view = (x: any) => ({ entry: computeSystemPrice(x).entry ?? null, score: getProductScore(x).total });
       return [{ id, name: titleOf(p), slug: p.slug ?? id, items, approved: approved.length, before: view(p), after: view(after) }];
     });
-    return NextResponse.json({ ok: true, data: { updatedAt: audit.updatedAt, models } }, noStore);
+    return NextResponse.json({ ok: true, data: { updatedAt: audit.updatedAt, models, math } }, noStore);
   } catch (e) {
     console.error("[price audit]", e);
     return fail("Prices are unavailable right now.", 500);
   }
 }
 
-/** {action:"answer", key, answer:"yes"|"no"|null, value, note?} or {action:"publish", productId} */
+/** {action:"answer", key, answer:"yes"|"no"|null, value, note?} {action:"publish", productId},
+ *  {action:"math-fix", id} or {action:"math-dismiss", id, dismissed, note?} */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
   const client = getClientId(request);
@@ -77,6 +91,24 @@ export async function POST(request: NextRequest) {
         ...(typeof body.note === "string" && body.note.trim() ? { note: body.note.trim().slice(0, 300) } : {}),
       });
       return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "math-dismiss" && typeof body.id === "string") {
+      const [saved, products] = await Promise.all([getPriceMath(), getAllTubeBendersWithOverlay() as Promise<any[]>]);
+      const known = products.filter((p) => p.active).some((p) => currentProblems(p, saved, {}).some((m) => m.id === body.id));
+      if (!known) return fail("That problem is already gone. Reload the page.", 404);
+      await savePriceDecision(mathKey(body.id), body.dismissed === false ? null : {
+        answer: "no", value: 0, published: 0, at: new Date().toISOString(),
+        ...(typeof body.note === "string" && body.note.trim() ? { note: body.note.trim().slice(0, 300) } : {}),
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "math-fix" && typeof body.id === "string") {
+      const r = await publishMathFix(body.id, `admin:${client} (price math)`);
+      revalidateTag(CATALOG_CACHE_TAG);
+      revalidatePath("/", "layout");
+      return NextResponse.json({ ok: true, data: r });
     }
 
     if (body?.action === "publish" && typeof body.productId === "string") {
