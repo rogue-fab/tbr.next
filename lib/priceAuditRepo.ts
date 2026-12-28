@@ -8,10 +8,12 @@ import {
   type PriceAudit, type PriceAuditItem, type PriceDecision, type PriceDecisions,
 } from "./priceAudit";
 import { autoProblems, isEdited, isFixed, mathKey, problemFields, withFix, type MathProblem, type PriceMath } from "./priceMath";
+import type { PriceComment, PriceComments } from "./priceComments";
 
 const AUDIT_KEY = "price_audit";
 const DECISIONS_KEY = "price_decisions";
 const MATH_KEY = "price_math";
+const COMMENTS_KEY = "price_comments";
 
 async function readKey<T>(key: string): Promise<T | null> {
   const rows = await sql`select value from app_settings where key = ${key} limit 1`;
@@ -56,6 +58,19 @@ export async function savePriceDecision(key: string, d: PriceDecision | null): P
   } else {
     await sql`update app_settings set value = value - ${key}::text, updated_at = now() where key = ${DECISIONS_KEY}`;
   }
+}
+
+export const getPriceComments = async (): Promise<PriceComments> => (await readKey<PriceComments>(COMMENTS_KEY)) ?? {};
+
+/** Add one comment without touching the others. */
+export async function addPriceComment(c: PriceComment): Promise<void> {
+  const patch = sql.json({ [c.id]: c } as any);
+  await sql`insert into app_settings (key, value, updated_at) values (${COMMENTS_KEY}, ${patch}, now())
+            on conflict (key) do update set value = app_settings.value || ${patch}, updated_at = now()`;
+}
+
+export async function removePriceComment(id: string): Promise<void> {
+  await sql`update app_settings set value = value - ${id}::text, updated_at = now() where key = ${COMMENTS_KEY}`;
 }
 
 export class PriceApplyError extends Error {}

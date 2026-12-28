@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { revalidatePath, revalidateTag } from "next/cache";
@@ -9,10 +10,10 @@ import { computeSystemPrice } from "../../../../lib/systemPrice";
 import { titleOf } from "../../../../lib/ids";
 import { itemKey, judgePrice, liveDecision, parsePrice } from "../../../../lib/priceAudit";
 import {
-  PriceApplyError, currentProblems, getPriceAudit, getPriceDecisions, getPriceMath,
-  publishApprovedPrices, publishMathFix, savePriceDecision,
+  PriceApplyError, addPriceComment, currentProblems, getPriceAudit, getPriceComments, getPriceDecisions, getPriceMath,
+  publishApprovedPrices, publishMathFix, removePriceComment, savePriceDecision,
 } from "../../../../lib/priceAuditRepo";
-
+import { GENERAL, MAX_COMMENT, commentThreads } from "../../../../lib/priceComments";
 import { mathKey, mathSums, problemFields, withFix } from "../../../../lib/priceMath";
 
 export const runtime = "nodejs";
@@ -20,6 +21,27 @@ export const dynamic = "force-dynamic";
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
 const fail = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
+
+/** What a comment is about, with the numbers as they stand right now. Null if that item is gone. */
+async function commentSubject(target: string): Promise<{ title: string; context: string } | null> {
+  if (target === GENERAL) return { title: "General", context: "" };
+  const products = (await getAllTubeBendersWithOverlay()) as any[];
+  const item = (await getPriceAudit())?.items.find((i) => itemKey(i) === target);
+  if (item) {
+    const p = products.find((x) => String(x.id) === item.productId);
+    const now = item.current.state !== "not-found" && item.current.value != null ? `$${item.current.value}` : "not found";
+    return { title: `${p ? titleOf(p) : item.productId}: ${item.label}`, context: `We published $${item.published}. The page shows ${now}, checked ${item.current.checkedAt.slice(0, 10)}.` };
+  }
+  const saved = await getPriceMath();
+  for (const p of products.filter((x) => x.active)) {
+    const m = currentProblems(p, saved, {}).find((x) => mathKey(x.id) === target);
+    if (m) {
+      const context = mathSums(m, p).map((s) => `${s.end === "lowest" ? "Starting" : "Highest"} price: site adds $${s.nowTotal}${s.fixedTotal != null ? `, should be $${s.fixedTotal}` : ""}.`).join(" ");
+      return { title: `${titleOf(p)}: ${m.title}`, context };
+    }
+  }
+  return null;
+}
 
 /** Every audited price with its verdict, the owner's answer, and what publishing would do to each model. */
 export async function GET(request: NextRequest) {
@@ -29,11 +51,12 @@ export async function GET(request: NextRequest) {
       getPriceAudit(), getPriceDecisions(), getPriceMath(), getAllTubeBendersWithOverlay() as Promise<any[]>,
     ]);
     if (!audit) return NextResponse.json({ ok: true, data: null }, noStore);
+    const threads = commentThreads(await getPriceComments());
 
     const byId = new Map(products.map((p) => [String(p.id), p]));
     const view = (x: any) => ({ entry: computeSystemPrice(x).entry ?? null, score: getProductScore(x).total });
     const math = products.filter((p) => p.active).flatMap((p) => currentProblems(p, saved, decisions).map((m) => ({
-      id: m.id, productId: m.productId, name: titleOf(p), kind: m.kind, title: m.title, why: m.why, links: m.links,
+      id: m.id, key: mathKey(m.id), productId: m.productId, name: titleOf(p), kind: m.kind, title: m.title, why: m.why, links: m.links,
       canFix: !!m.fix && !m.edited, edited: m.edited, dismissed: m.dismissed ? { note: m.dismissed.note } : null,
       sums: mathSums(m, p), before: view(p), after: m.fix ? view(withFix(m, p)) : null, fields: problemFields(m),
     })));
@@ -58,7 +81,7 @@ export async function GET(request: NextRequest) {
       for (const i of approved) for (const k of i.fields) after[k] = String(i.current.value);
       return [{ id, name: titleOf(p), slug: p.slug ?? id, items, approved: approved.length, before: view(p), after: view(after) }];
     });
-    return NextResponse.json({ ok: true, data: { updatedAt: audit.updatedAt, models, math } }, noStore);
+    return NextResponse.json({ ok: true, data: { updatedAt: audit.updatedAt, models, math, threads } }, noStore);
   } catch (e) {
     console.error("[price audit]", e);
     return fail("Prices are unavailable right now.", 500);
@@ -66,7 +89,8 @@ export async function GET(request: NextRequest) {
 }
 
 /** {action:"answer", key, answer:"yes"|"no"|null, value, note?} {action:"publish", productId},
- *  {action:"math-fix", id} or {action:"math-dismiss", id, dismissed, note?} */
+ *  {action:"math-fix", id}, {action:"math-dismiss", id, dismissed, note?},
+ *  {action:"comment", target, text} or {action:"comment-remove", id} */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
   const client = getClientId(request);
@@ -101,6 +125,27 @@ export async function POST(request: NextRequest) {
         answer: "no", value: 0, published: 0, at: new Date().toISOString(),
         ...(typeof body.note === "string" && body.note.trim() ? { note: body.note.trim().slice(0, 300) } : {}),
       });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "comment" && typeof body.target === "string") {
+      const text = typeof body.text === "string" ? body.text.trim() : "";
+      if (!text) return fail("Write something first.", 400);
+      if (text.length > MAX_COMMENT) return fail(`Keep it under ${MAX_COMMENT} characters.`, 400);
+      // A reply in a thread whose item is already settled still belongs to that thread.
+      const earlier = Object.values(await getPriceComments()).find((c) => c.target === body.target);
+      const subject = (await commentSubject(body.target)) ?? (earlier ? { title: earlier.title, context: "Written after this was settled." } : null);
+      if (!subject) return fail("That item is already gone. Reload the page, or leave a general comment.", 404);
+      await addPriceComment({ id: randomUUID(), target: body.target, ...subject, text, from: "owner", at: new Date().toISOString() });
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "comment-remove" && typeof body.id === "string") {
+      const all = await getPriceComments();
+      const c = Object.prototype.hasOwnProperty.call(all, body.id) ? all[body.id] : null;
+      if (!c || c.from !== "owner") return fail("That comment is already gone. Reload the page.", 404);
+      if (Object.values(all).some((x) => x.target === c.target && x.from === "claude" && x.at > c.at)) return fail("This one already has a reply, so it stays on record.", 409);
+      await removePriceComment(c.id);
       return NextResponse.json({ ok: true });
     }
 

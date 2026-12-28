@@ -1,17 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { MathKind, MathLine, MathSum } from "../../../lib/priceMath";
 import { money, type PriceAuditItem, type PriceDecision, type PriceVerdict } from "../../../lib/priceAudit";
+import { GENERAL, MAX_COMMENT, type CommentThread } from "../../../lib/priceComments";
 
 type Row = PriceAuditItem & { key: string; verdict: PriceVerdict; reasons: string[]; decision: PriceDecision | null; outdated: boolean; mathProblem: boolean };
 type Snap = { entry: number | null; score: number | null };
 type Model = { id: string; name: string; slug: string; items: Row[]; approved: number; before: Snap; after: Snap };
 type Math = {
-  id: string; productId: string; name: string; kind: MathKind; title: string; why: string; links: { label: string; url: string }[];
+  id: string; key: string; productId: string; name: string; kind: MathKind; title: string; why: string; links: { label: string; url: string }[];
   canFix: boolean; edited: boolean; dismissed: { note?: string } | null; sums: MathSum[]; before: Snap; after: Snap | null;
 };
-type Data = { updatedAt: string; models: Model[]; math: Math[] };
+type Data = { updatedAt: string; models: Model[]; math: Math[]; threads: CommentThread[] };
 type Filter = "todo" | PriceVerdict | "all";
 
 const LOOK: Record<PriceVerdict, { label: string; chip: string; edge: string; meaning: string }> = {
@@ -43,7 +44,47 @@ const Out = ({ href, children }: { href: string; children: React.ReactNode }) =>
   <a href={href} target="_blank" rel="noopener noreferrer" className="text-[length:inherit] font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900">{children}</a>
 );
 
-function PriceRow({ r, busy, onAnswer }: { r: Row; busy: boolean; onAnswer: (r: Row, a: "yes" | "no" | null, note?: string) => void }) {
+type Talk = { threads: Map<string, CommentThread>; busy: boolean; save: (target: string, text: string) => Promise<boolean>; remove: (id: string) => void };
+
+function Comments({ target, talk, label = "Comment", start = false }: { target: string; talk: Talk; label?: string; start?: boolean }) {
+  const [open, setOpen] = useState(start);
+  const [text, setText] = useState("");
+  const list = talk.threads.get(target)?.comments ?? [];
+  const lastReply = list.map((c) => c.from).lastIndexOf("claude");
+  const field = useId();
+  return (
+    <div className="mt-3 max-w-3xl">
+      {list.length > 0 && (
+        <ul className="mb-2 space-y-2">
+          {list.map((c, i) => (
+            <li key={c.id} className={`rounded-md px-3 py-2 text-sm ${c.from === "claude" ? "ml-4 bg-sky-50 text-sky-950" : "bg-gray-100 text-gray-900"}`}>
+              <div className="flex flex-wrap items-center gap-x-2 text-xs text-gray-600">
+                <span className="font-semibold">{c.from === "claude" ? "Claude" : "You"}</span>{day(c.at)}
+                {c.from === "owner" && i > lastReply && <button type="button" disabled={talk.busy} onClick={() => talk.remove(c.id)} className="min-h-[32px] px-1 text-xs underline">Remove</button>}
+              </div>
+              <p className="whitespace-pre-wrap break-words">{c.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+      {open ? (
+        <form onSubmit={async (e) => { e.preventDefault(); if (await talk.save(target, text)) { setText(""); if (!start) setOpen(false); } }}>
+          <label className="sr-only" htmlFor={field}>Comment for Claude</label>
+          <textarea id={field} value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_COMMENT} rows={3} autoFocus={!start} placeholder="Tell Claude what's right, wrong or missing"
+            className="w-full rounded-md border border-gray-400 bg-white px-3 py-2 text-base text-gray-900 placeholder:text-gray-500 sm:text-sm" />
+          <div className="mt-1 flex items-center gap-2">
+            <button type="submit" disabled={talk.busy || !text.trim()} className="min-h-[40px] rounded-md bg-gray-900 px-4 text-sm font-semibold text-white disabled:opacity-50">Save comment</button>
+            {!start && <button type="button" onClick={() => setOpen(false)} className="min-h-[40px] px-2 text-sm text-gray-600 underline">Cancel</button>}
+          </div>
+        </form>
+      ) : (
+        <button type="button" onClick={() => setOpen(true)} className="min-h-[40px] text-sm font-medium text-gray-800 underline underline-offset-2">{list.length ? "Add to this" : label}</button>
+      )}
+    </div>
+  );
+}
+
+function PriceRow({ r, busy, talk, onAnswer }: { r: Row; busy: boolean; talk: Talk; onAnswer: (r: Row, a: "yes" | "no" | null, note?: string) => void }) {
   const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
   const look = LOOK[r.verdict];
@@ -119,6 +160,7 @@ function PriceRow({ r, busy, onAnswer }: { r: Row; busy: boolean; onAnswer: (r: 
           <button type="button" onClick={() => setNoting(false)} className="min-h-[40px] px-2 text-sm text-gray-600 underline">Cancel</button>
         </form>
       )}
+      <Comments target={r.key} talk={talk} />
     </li>
   );
 }
@@ -145,7 +187,7 @@ function Sum({ title, parts, total, tone }: { title: string; parts: MathLine[]; 
   );
 }
 
-function MathCard({ m, busy, onFix, onDismiss }: { m: Math; busy: boolean; onFix: () => void; onDismiss: (d: boolean) => void }) {
+function MathCard({ m, busy, talk, onFix, onDismiss }: { m: Math; busy: boolean; talk: Talk; onFix: () => void; onDismiss: (d: boolean) => void }) {
   const [sure, setSure] = useState(false);
   const btn = "min-h-[40px] rounded-md px-4 text-sm font-semibold disabled:opacity-50";
   return (
@@ -181,6 +223,7 @@ function MathCard({ m, busy, onFix, onDismiss }: { m: Math; busy: boolean; onFix
         {!sure && <button type="button" disabled={busy} onClick={() => onDismiss(true)} className={`${btn} border border-gray-400 bg-white text-gray-900 hover:bg-gray-50`}>Leave as is</button>}
         {!m.canFix && <span className="text-sm text-gray-600">{m.edited ? "You've edited these prices since this was found. Check them in Products." : "No single right number here. Change it in Products if you want to."}</span>}
       </div>
+      <Comments target={m.key} talk={talk} />
     </li>
   );
 }
@@ -215,8 +258,10 @@ export function PricesTab() {
       if (!j?.ok) throw new Error(j?.error || "That didn't save.");
       await load();
       if (done) setMsg({ ok: true, text: done });
+      return true;
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error && e.message ? e.message : "That didn't save. Check your connection and try again." });
+      return false;
     } finally {
       setBusy(null);
     }
@@ -230,6 +275,14 @@ export function PricesTab() {
   const count = (f: Filter) => (f === "all" ? rows.length : f === "todo" ? rows.filter(needsAnswer).length : rows.filter((r) => r.verdict === f).length);
   const show = (r: Row) => filter === "all" || (filter === "todo" ? needsAnswer(r) || kept.has(r.key) : r.verdict === filter);
 
+  const threads = data?.threads ?? [];
+  const waiting = threads.filter((t) => t.waiting).length;
+  const talk: Talk = {
+    threads: new Map(threads.map((t) => [t.target, t])),
+    busy: busy !== null,
+    save: (target, text) => post("comment", { action: "comment", target, text }),
+    remove: (id) => void post("comment", { action: "comment-remove", id }),
+  };
   const open = data?.math.filter((m) => !m.dismissed) ?? [], left = data?.math.filter((m) => m.dismissed) ?? [];
 
   if (state === "loading") return <p className="text-sm text-gray-600">Loading prices…</p>;
@@ -249,6 +302,20 @@ export function PricesTab() {
         </p>
       </div>
 
+      <details className="rounded-lg border border-gray-200 bg-white px-4 py-3">
+        <summary className="cursor-pointer text-sm font-medium text-gray-900">
+          Comments{threads.length > 0 && <span className="font-normal text-gray-600">: {waiting ? `${waiting} waiting for Claude` : "all answered"}</span>}
+        </summary>
+        <p className="mt-2 max-w-3xl text-sm text-gray-600">Claude doesn&apos;t see these until you say &quot;read my comments&quot; in the chat, or the Monday check runs. A comment never changes the site by itself.</p>
+        <Comments target={GENERAL} talk={talk} start />
+        {threads.filter((t) => t.target !== GENERAL).map((t) => (
+          <div key={t.target} className="mt-4 border-t border-gray-200 pt-3">
+            <h3 className="text-sm font-semibold text-gray-900">{t.title}</h3>
+            <Comments target={t.target} talk={talk} />
+          </div>
+        ))}
+      </details>
+
       {open.length > 0 && (
         <section aria-labelledby="math-h" className="overflow-hidden rounded-lg border-2 border-violet-700 bg-white">
           <header className="bg-violet-800 px-4 py-3 text-white">
@@ -257,7 +324,7 @@ export function PricesTab() {
           </header>
           <ul className="divide-y divide-gray-200">
             {open.map((m) => (
-              <MathCard key={m.id} m={m} busy={busy !== null}
+              <MathCard key={m.id} m={m} busy={busy !== null} talk={talk}
                 onFix={() => void post(m.id, { action: "math-fix", id: m.id }, `${m.name}: the math is fixed on the live site.`)}
                 onDismiss={() => void post(m.id, { action: "math-dismiss", id: m.id, dismissed: true })} />
             ))}
@@ -313,7 +380,7 @@ export function PricesTab() {
               </div>
             )}
           </header>
-          <ul className="divide-y divide-gray-200">{m.shown.map((r) => <PriceRow key={r.key} r={r} busy={busy !== null} onAnswer={answer} />)}</ul>
+          <ul className="divide-y divide-gray-200">{m.shown.map((r) => <PriceRow key={r.key} r={r} busy={busy !== null} talk={talk} onAnswer={answer} />)}</ul>
         </section>
       ))}
     </div>
