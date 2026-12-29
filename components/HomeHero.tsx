@@ -3,7 +3,7 @@
 import { Big_Shoulders_Display } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import BendingTube, { MAX_PULL, finished } from "./BendingTube";
+import BendingTube, { MAX_PULL, SPRING_ANGLE, finished } from "./BendingTube";
 import { HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
 
 const display = Big_Shoulders_Display({ subsets: ["latin"], weight: ["800"], display: "swap" });
@@ -16,7 +16,7 @@ const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 export default function HomeHero({ models }: { models: HeroModel[] }) {
   const [od, setOd] = useState(1.75);
   // The tube is pulled past the angle you want, then springs back to it when you let go.
-  const [pull, setPull] = useState(100);
+  const [pull, setPull] = useState(96);
   const [spring, setSpring] = useState(1);
   const [budget, setBudget] = useState<number | null>(null);
   const [live, setLive] = useState(false);
@@ -46,7 +46,7 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
   };
   const slide = (deg: number) => { bend(deg); timer.current = setTimeout(release, 450); };
 
-  // One bend on arrival: pull to 100°, let go, settle at 90°. Skipped for people who ask for less motion.
+  // One bend on arrival: pull to 96°, let go, settle at 90°. Skipped for people who ask for less motion.
   useEffect(() => {
     setLive(true);
     if (calm()) return;
@@ -54,7 +54,7 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
     const step = (now: number) => {
       const k = Math.min(1, (now - t0) / 1100);
       setSpring(0);
-      setPull(100 * (1 - Math.pow(1 - k, 3)));
+      setPull(96 * (1 - Math.pow(1 - k, 3)));
       if (k < 1) raf.current = requestAnimationFrame(step);
       else release();
     };
@@ -113,10 +113,10 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
           <BendingTube od={od} pull={pull} spring={spring} live={live} onPull={bend} onRelease={release} />
           <label className="-mt-2 flex items-center gap-3 text-sm font-bold lg:-mt-4">
             Bend angle
-            <input type="range" min={0} max={MAX_PULL} step={5} value={Math.round(pull / 5) * 5} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`Pulled to ${Math.round(pull)} degrees, springs back to ${finished(pull)}`} className="h-11 flex-1 accent-stone-900" />
+            <input type="range" min={0} max={MAX_PULL} step={1} value={Math.round(pull)} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`Pulled to ${Math.round(pull)} degrees, springs back to ${finished(pull)}`} className="h-11 flex-1 accent-stone-900" />
             <span data-angle="" className={`${display.className} w-20 text-right text-4xl tabular-nums`}>{shown}°</span>
           </label>
-          <p className="text-sm font-medium">Tube springs back when you let go. We used 10% here, but it varies with the tube and radius.</p>
+          <p className="text-sm font-medium">Tube springs back when you let go. We used {Math.round(SPRING_ANGLE * 100)}% here, but it varies with the tube and radius.</p>
         </div>
 
         <div className="mt-6 lg:col-span-2">

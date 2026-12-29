@@ -1,12 +1,14 @@
 "use client";
 
-import { useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
 
 /** Share of the bend the tube loses when you let go, and how much its radius opens. For show: real tube varies. */
-export const SPRING_ANGLE = 0.1;
+export const SPRING_ANGLE = 0.06;
 export const SPRING_RADIUS = 0.03;
 /** The furthest pull. It springs back to 180°. */
-export const MAX_PULL = 200;
+export const MAX_PULL = 191;
 export const finished = (pull: number) => Math.round(pull * (1 - SPRING_ANGLE));
 
 const CX = 372, CY = 268, R = 128, LEG = 190, PX_PER_INCH = 27;
@@ -42,6 +44,14 @@ type Props = {
 export default function BendingTube({ od, pull, spring, live, onPull, onRelease }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const [held, setHeld] = useState(false);
+  // Hidden extra: point at the gap between the die and the sprung-back tube and a link to /springback appears.
+  const router = useRouter();
+  const [found, setFound] = useState(false);
+  const hide = useRef<ReturnType<typeof setTimeout>>();
+  const wasShown = useRef(false);
+  const show = () => { clearTimeout(hide.current); setFound(true); };
+  const fade = () => { clearTimeout(hide.current); hide.current = setTimeout(() => setFound(false), 2500); };
+  useEffect(() => () => clearTimeout(hide.current), []);
   const w = od * PX_PER_INCH, h = w / 2;
   const angle = pull * (1 - SPRING_ANGLE * spring), r = R * (1 + SPRING_RADIUS * spring);
   const cy = CY - R + r, t = rad(angle);
@@ -67,11 +77,15 @@ export default function BendingTube({ od, pull, spring, live, onPull, onRelease 
     // The grip sits out on the straight leg, so take off the lead that the leg adds.
     let deg = (Math.atan2(dx, -dy) * 180) / Math.PI - (Math.acos(R / dist) * 180) / Math.PI;
     if (deg < -80) deg += 360;
-    onPull(Math.round(Math.max(0, Math.min(MAX_PULL, deg)) / 5) * 5);
+    onPull(Math.round(Math.max(0, Math.min(MAX_PULL, deg))));
   };
+  const settled = live && !held && spring === 1 && pull >= 30;
+  const gapAt = (deg: number, q: number) => `${f(CX + q * Math.sin(rad(deg)))} ${f(CY - q * Math.cos(rad(deg)))}`;
+  const gapR = dieR + 4, gapArc = `M ${gapAt(angle * 0.3, gapR)} A ${f(gapR)} ${f(gapR)} 0 0 1 ${gapAt(angle, gapR)}`;
   const drop = () => { if (held) { setHeld(false); onRelease(); } };
 
   return (
+    <div className="relative">
     <svg
       ref={svg} viewBox="0 0 640 540" className="block h-auto w-full select-none overflow-visible" aria-hidden="true"
       onPointerMove={(e) => held && drag(e)} onPointerUp={drop} onPointerCancel={drop}
@@ -149,9 +163,25 @@ export default function BendingTube({ od, pull, spring, live, onPull, onRelease 
         <g textAnchor="end" fill="#1c1917" fontWeight="800" opacity={Math.min(1, spring)}>
           <text x="640" y="30" fontSize="27">Spring back!</text>
           <text x="640" y="58" fontSize="23">{Math.round(pull)}° → {finished(pull)}°</text>
-          <text x="640" y="84" fontSize="19" fontWeight="600">Radius opens 3%</text>
+        </g>
+      )}
+
+      {/* the gap itself: a mouse click goes to the page, a tap shows the link first */}
+      {settled && (
+        <g data-gap="" className="cursor-pointer" onPointerEnter={() => { wasShown.current = found; show(); }} onPointerLeave={fade}
+          onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback"); }}>
+          <path d={gapArc} fill="none" stroke="transparent" strokeWidth="30" pointerEvents="stroke" />
+          {found && <path d={gapArc} fill="none" stroke="#fff" strokeWidth="4" strokeLinecap="round" />}
         </g>
       )}
     </svg>
+    {settled && (
+      <Link href="/springback" prefetch={false} data-gap-link="" onPointerEnter={show} onPointerLeave={fade} onFocus={show} onBlur={fade}
+        className={`absolute flex min-h-[44px] w-max -translate-x-1/2 -translate-y-1/2 items-center rounded-md border-2 border-stone-900 bg-white px-2 text-xs font-bold sm:px-3 sm:text-sm text-stone-900 transition-opacity focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-stone-900 ${found ? "opacity-100" : "pointer-events-none opacity-0"}`}
+        style={{ left: `${(CX / 640) * 100}%`, top: `${(CY / 540) * 100}%` }}>
+        What&apos;s this gap?
+      </Link>
+    )}
+    </div>
   );
 }
