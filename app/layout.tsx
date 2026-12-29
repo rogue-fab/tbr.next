@@ -27,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
    */
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 antialiased dark:bg-gray-950 dark:text-gray-100">
+      <body className="overflow-x-clip bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 antialiased dark:bg-gray-950 dark:text-gray-100">
         <JsonLd data={[organizationJsonLd(), websiteJsonLd()]} />
         <PageViewTracker />
         <ThemeProvider>
@@ -49,6 +49,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     About &amp; Disclosures
                   </Link>{" "}
                   page ·{" "}
+                  <Link href="/pricing" className="underline">
+                    How we handle prices
+                  </Link>{" "}
+                  ·{" "}
                   <Link href="/privacy" className="underline">
                     Privacy
                   </Link>

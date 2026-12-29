@@ -10,14 +10,16 @@ import { computeSystemPrice } from "../../../../lib/systemPrice";
 import { titleOf } from "../../../../lib/ids";
 import { itemKey, judgePrice, liveDecision, parsePrice } from "../../../../lib/priceAudit";
 import {
-  PriceApplyError, addPriceComment, currentProblems, getPriceAudit, getPriceComments, getPriceDecisions, getPriceMath,
-  publishApprovedPrices, publishMathFix, removePriceComment, savePriceDecision,
+  PriceApplyError, addPriceComment, currentProblems, getPriceAudit, getPriceComments, getPriceDecisions, getPriceMath, getPriceScans,
+  publishApprovedPrices, publishMathFix, removePriceComment, savePriceDecision, scanModel,
 } from "../../../../lib/priceAuditRepo";
 import { GENERAL, MAX_COMMENT, commentThreads } from "../../../../lib/priceComments";
+import { dieTarget, priceLines } from "../../../../lib/priceBasis";
 import { mathKey, mathSums, problemFields, withFix } from "../../../../lib/priceMath";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // a scan reads several slow pages
 
 const noStore = { headers: { "Cache-Control": "no-store" } };
 const fail = (error: string, status: number) => NextResponse.json({ ok: false, error }, { status });
@@ -52,6 +54,7 @@ export async function GET(request: NextRequest) {
     ]);
     if (!audit) return NextResponse.json({ ok: true, data: null }, noStore);
     const threads = commentThreads(await getPriceComments());
+    const scans = await getPriceScans();
 
     const byId = new Map(products.map((p) => [String(p.id), p]));
     const view = (x: any) => ({ entry: computeSystemPrice(x).entry ?? null, score: getProductScore(x).total });
@@ -79,7 +82,7 @@ export async function GET(request: NextRequest) {
       const approved = items.filter((i) => !i.outdated && !i.mathProblem && i.current.state === "changed" && i.decision?.answer === "yes");
       const after = { ...p };
       for (const i of approved) for (const k of i.fields) after[k] = String(i.current.value);
-      return [{ id, name: titleOf(p), slug: p.slug ?? id, items, approved: approved.length, before: view(p), after: view(after) }];
+      return [{ id, name: titleOf(p), slug: p.slug ?? id, scan: scans[id] ?? null, items, approved: approved.length, before: view(p), after: view(after), lines: { Min: priceLines(p, "Min"), Max: priceLines(p, "Max") }, dies: dieTarget(id) }];
     });
     return NextResponse.json({ ok: true, data: { updatedAt: audit.updatedAt, models, math, threads } }, noStore);
   } catch (e) {
@@ -90,6 +93,7 @@ export async function GET(request: NextRequest) {
 
 /** {action:"answer", key, answer:"yes"|"no"|null, value, note?} {action:"publish", productId},
  *  {action:"math-fix", id}, {action:"math-dismiss", id, dismissed, note?},
+ *  {action:"scan", productId},
  *  {action:"comment", target, text} or {action:"comment-remove", id} */
 export async function POST(request: NextRequest) {
   if (!isAuthorized(request)) return unauthorized();
@@ -126,6 +130,12 @@ export async function POST(request: NextRequest) {
         ...(typeof body.note === "string" && body.note.trim() ? { note: body.note.trim().slice(0, 300) } : {}),
       });
       return NextResponse.json({ ok: true });
+    }
+
+    if (body?.action === "scan" && typeof body.productId === "string") {
+      const last = (await getPriceScans())[body.productId];
+      if (last && Date.now() - Date.parse(last.at) < 60_000) return fail("This model was scanned less than a minute ago.", 429);
+      return NextResponse.json({ ok: true, data: await scanModel(body.productId) });
     }
 
     if (body?.action === "comment" && typeof body.target === "string") {

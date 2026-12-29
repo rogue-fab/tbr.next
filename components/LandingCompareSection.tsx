@@ -2,12 +2,13 @@
 
 import { displayImage } from "../lib/productImages";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { TOTAL_POINTS } from "../lib/scoring";
 import type { MandrelTier } from "../lib/validators";
 import MadeInBadge from "./MadeInBadge";
 import { classifyOrigin } from "../lib/originDisplay";
 import { Hand, Wind, Zap } from "lucide-react";
+import { HERO_EVENT, canBend, type HeroPick } from "../lib/heroPick";
 
 
 export type LandingCompareRow = {
@@ -29,6 +30,8 @@ export type LandingCompareRow = {
   docCeiling?: number | null;
   /** Documentation-only items missing today. */
   docMissing?: string[];
+  /** Largest bend the maker publishes, in degrees. null = no single number. */
+  bendAngle?: number | null;
   /** Optional product image; falls back if missing */
   image?: string | null;
 };
@@ -159,8 +162,8 @@ function MandrelPill({ value }: { value?: MandrelTier | string | null }) {
   }
 
   return (
-    <span className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium border bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400">
-      No Mandrel
+    <span className="inline-flex items-center rounded-md px-2.5 py-0.5 text-xs font-medium border bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400">
+      Mandrel Bending Unavailable
     </span>
   );
 }
@@ -173,12 +176,12 @@ function SBendPill({ value }: { value?: LandingCompareRow["sBend"] }) {
   if (value?.tier === "full") {
     return (
       <span
-        title="True S-bend: 0.125 in or less of straight between opposite bends (3 of 3 pts)"
-        className="inline-flex flex-col items-start whitespace-nowrap rounded-md px-2.5 py-0.5
+        title="True S-bend: 0.125 in or less of straight between opposite bends"
+        className="inline-flex flex-col items-start rounded-md px-2.5 py-0.5
                    text-[11px] font-medium border
                    bg-emerald-50 border-emerald-400 text-emerald-700"
       >
-        <span>True S-bend · 3/3</span>
+        <span>True S-bend</span>
         <span className="font-normal">
           {value.straight != null ? fmtIn(value.straight) : '≤0.125"'} straight between bends
         </span>
@@ -189,12 +192,12 @@ function SBendPill({ value }: { value?: LandingCompareRow["sBend"] }) {
   if (value?.tier === "partial") {
     return (
       <span
-        title="Partial S-bend credit: the maker publishes a minimum straight between opposite bends that is longer than our 0.125 in true S-bend limit (2 of 3 pts)"
-        className="inline-flex flex-col items-start whitespace-nowrap rounded-md px-2.5 py-0.5
+        title="The maker publishes a minimum straight between opposite bends that is longer than our 0.125 in true S-bend limit"
+        className="inline-flex flex-col items-start rounded-md px-2.5 py-0.5
                    text-[11px] font-medium border
                    bg-amber-50 border-amber-400 text-amber-800"
       >
-        <span>Partial S-bend · 2/3</span>
+        <span>Partial S-bend</span>
         <span className="font-normal">
           needs {value.straight != null ? fmtIn(value.straight) : "—"} straight between bends
         </span>
@@ -204,11 +207,11 @@ function SBendPill({ value }: { value?: LandingCompareRow["sBend"] }) {
 
   return (
     <span
-      className="inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5
+      className="inline-flex items-center rounded-md px-2.5 py-0.5
                  text-[11px] font-medium border
                  bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400"
     >
-      Not documented · 0/3
+      S-bending not documented
     </span>
   );
 }
@@ -293,9 +296,9 @@ function ScoreCircle({
           className="text-[0.65rem] leading-tight text-gray-500 dark:text-gray-400"
           title={`Up to ${docCeiling} if the maker publishes: ${(docMissing ?? []).join(", ")}. The machine itself doesn't change.`}
         >
-          up to {docCeiling}
+          Up to {docCeiling} with full
           <br />
-          if documented
+          documentation
         </span>
       )}
     </div>
@@ -353,6 +356,16 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
   const [power, setPower] = useState<"any" | "manual" | "hydraulic">("any");
   const [origin, setOrigin] = useState<"any" | "usaOnly">("any");
   const [mandrelOnly, setMandrelOnly] = useState(false);
+  // What was picked in the hero, once someone asks to see every match.
+  const [pick, setPick] = useState<HeroPick | null>(null);
+  useEffect(() => {
+    const on = (e: Event) => {
+      setPick((e as CustomEvent<HeroPick>).detail);
+      setMinScore(0); setPower("any"); setOrigin("any"); setMandrelOnly(false);
+    };
+    window.addEventListener(HERO_EVENT, on);
+    return () => window.removeEventListener(HERO_EVENT, on);
+  }, []);
 
   const filtered = useMemo(() => {
     const list = rows.slice().sort((a, b) => {
@@ -373,12 +386,14 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
 
       if (mandrelOnly && !isMandrelOn(row.mandrel)) return false;
 
+      if (pick && !canBend({ od: parseFloat(String(row.maxCapacity ?? "").replace(/[^0-9.]/g, "")) || 0, angle: row.bendAngle ?? null, price: row.priceMin }, pick)) return false;
+
       return true;
     });
-  }, [rows, minScore, power, origin, mandrelOnly]);
+  }, [rows, minScore, power, origin, mandrelOnly, pick]);
 
   return (
-    <section className="mt-12 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-4 shadow-sm backdrop-blur">
+    <section id="compare-table" className="mt-10 scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-4 shadow-sm backdrop-blur">
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-lg font-semibold">
@@ -387,6 +402,12 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Products ranked by our 100-point scoring system — highest rated first.
           </p>
+          {pick && (
+            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
+              Showing {filtered.length} that can bend {pick.od}&quot; tube to {pick.angle}°{pick.budget != null ? ` for under $${pick.budget.toLocaleString("en-US")}` : ""}.
+              <button type="button" onClick={() => setPick(null)} className="min-h-[36px] font-medium underline">Show all {rows.length}</button>
+            </p>
+          )}
           {previewMode && (
             <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
               Showing the most complete models while we finish verifying the rest.
@@ -432,7 +453,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                 onChange={(e) => setOrigin(e.target.value as typeof origin)}
               >
                 <option value="any">Any</option>
-                <option value="usaOnly">USA claim</option>
+                <option value="usaOnly">Made in USA claim</option>
               </select>
             </label>
             <label className="flex items-center gap-1">
@@ -458,7 +479,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
               <th className="px-3 py-2 text-left">Max Diameter</th>
               <th className="px-3 py-2 text-left">Power</th>
               <th className="px-3 py-2 text-left">Made in</th>
-              <th className="px-3 py-2 text-left">Mandrel</th>
+              <th className="px-3 py-2 text-left">Available Mandrel Bending</th>
               <th className="px-3 py-2 text-left">S-bend</th>
               <th className="px-3 py-2 text-left">Actions</th>
             </tr>
@@ -505,7 +526,8 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                         >
                           {row.name}
                         </Link>
-                        {(row.brand || row.model) && (
+                        {/* Only when it adds something the name doesn't already say. */}
+                        {[row.brand, row.model].filter(Boolean).join(" ") !== row.name && (row.brand || row.model) && (
                           <div className="text-xs text-gray-500 dark:text-gray-400">
                             {[row.brand, row.model].filter(Boolean).join(" ")}
                           </div>
@@ -554,10 +576,14 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
         </table>
       </div>
       <p className="mt-3 text-xs text-gray-500 dark:text-gray-400">
-        <span className="font-semibold">“Up to N if documented”</span> is the score a model would earn if its maker published
-        everything we score from documentation alone (manual, instructions, springback guidance, official video, where each
-        major part is made). The machine itself doesn&apos;t change. <span className="font-semibold">S-bend:</span> 3 points for
-        a true S-bend (≤0.125&quot; straight between opposite bends); 2 points when the maker publishes a longer minimum straight.{" "}
+        <span className="font-semibold">“Up to 60 with full documentation”</span> means the maker is losing points for things it
+        hasn&apos;t published, like a manual, an official video or where parts are made. The bender could score that high without
+        changing. <span className="font-semibold">True S-bend</span> means two opposite bends with 0.125&quot; or less of straight tube between them.
+        Prices are regular prices for a complete setup.{" "}
+        <Link href="/pricing" className="underline">
+          How we handle prices
+        </Link>
+        {" · "}
         <Link href="/scoring/changelog" className="underline">
           Scoring changelog
         </Link>

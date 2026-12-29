@@ -1,8 +1,8 @@
 // components/MadeInBadge.tsx
 //
 // Compact origin badge for the compare/list views: the maker's claim
-// ("Made in USA" or "USA claim"), tiny muted qualifier beneath. Both USA buckets
-// share one style; the wording carries the difference. Presentation only (see
+// with its qualifier on the same line, e.g. "Made in USA (qualified)". Both USA
+// buckets share one style; the wording carries the difference. Presentation only (see
 // lib/originDisplay).
 
 import { classifyOrigin } from "../lib/originDisplay";
@@ -20,12 +20,8 @@ export default function MadeInBadge({ country }: { country?: string | null }) {
         }
       >
         {primary}
+        {qualifier ? <span className="font-normal"> ({qualifier})</span> : null}
       </div>
-      {qualifier ? (
-        <div className="text-[0.6rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">
-          {qualifier}
-        </div>
-      ) : null}
     </div>
   );
 }

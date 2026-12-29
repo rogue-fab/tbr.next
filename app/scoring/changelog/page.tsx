@@ -18,6 +18,21 @@ type Change = {
 // effect on scores stated plainly — including the effect on RogueFab.
 const CHANGES: Change[] = [
   {
+    date: "December 2026",
+    title: "One written standard for prices",
+    what: [
+      "Only regular prices count. Sales, coupons, cart discounts, bundle discounts and clearance items never do. A sale that runs at every check for 90 days becomes the regular price.",
+      "The starting price is the cheapest complete setup that can bend tube, from the maker's own parts: the bender, the power it can't run without, one full round-tube die set, and a stand if it needs one.",
+      "Dies are compared like for like: inch-size round tube, 180° when the maker sells it, set up for steel. Square, pipe and metric dies, aluminum setups and thin-wall upgrades are left out.",
+      "Every review now shows the sum part by part and names the die sets we priced.",
+      "The scoring rules are now points tables, and each review marks the rows that bender earned. We also made one rule clear: a manual scores only if you can read it online. No score changed because of this.",
+    ],
+    why:
+      "Holiday sales would have moved scores for a week at a time. Some totals also add up the wrong parts, such as a hydraulic kit counted on a bender that works by hand.",
+    effect:
+      "No scoring rule or weight changed. We're moving prices to this standard as each correction is reviewed, and some are still waiting. So far one score has changed: Baileigh RDB-050 (56→51, its bender now costs $2,309). RogueFab's starting prices went up (M601 $1,118→$1,240, M605 $1,102→$1,273, M625 $1,679→$1,993), and its scores stayed at 84, 89 and 90.",
+  },
+  {
     date: "November 2026",
     title: "Diameter weighted up, Value weighted down, partial S-bend credit, “if documented” scores",
     what: [
