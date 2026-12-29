@@ -7,8 +7,8 @@ import { useTheme } from "next-themes";
 import BendingTube, { MAX_PULL, SPRING_ANGLE, SPRING_RADIUS, finished, type TubeProps } from "./BendingTube";
 import { BLEED, HEAT_N, HEAT_STEP, LEG, LIP, LIP_Z, createBend3D, project, unproject, type Engine, type Scene } from "../lib/bend3d";
 
-/** One fixed view, turned enough to see the grooves. The picture only moves when the tube does. */
-const CAM = { yaw: -0.42, pitch: -0.22 };
+/** One fixed view, from a little to the right. The picture only moves when the tube does. */
+const CAM = { yaw: 0.3, pitch: -0.17 };
 /** How fast the fresh-bend color fades, in milliseconds. */
 const COOL = 650;
 const pc = (n: number) => `${n * 100}%`;

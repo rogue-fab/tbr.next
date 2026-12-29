@@ -152,7 +152,7 @@ void main(){
     vec3 r = reflect(rd, n), env = studio(r);
     float rt = .05; float rm = 0.;
     for (int i = min(int(uRes.x), 0); i < 24; i++) { vec2 h = map(p + n * .01 + r * rt); if (h.x < .004) { rm = h.y; break; } rt += h.x; if (rt > 2.5) break; }
-    if (rm > .5) env = flatColor(rm) * (.35 + .5 * max(r.y, 0.));
+    if (rm > .5) env = mix(flatColor(rm) * (.35 + .5 * max(r.y, 0.)), env, smoothstep(.15, .8, rt)); // near things only: far ones break up into jagged slivers
     float fres = pow(1. - max(dot(n, v), 0.), 5.);
     vec3 o = outFrame(p); bool bore = o.x > LEG - .69 && length(o.yz) < uH - .02;
     // metal is stretched outside the bend and squeezed inside right where it's being bent, then it settles
@@ -171,7 +171,7 @@ void main(){
     vec3 base = flatColor(m); float gloss = m > 3.5 ? .5 : .06;
     // grooves are bare metal, rubbed bright by tube
     float groove = m < 2.5 ? length(vec2(length(p.xy) - 1., p.z)) : m < 3.5 && p.x < -.1 && p.x > -1.14 ? length(vec2(p.y - 1., p.z)) : 9.;
-    if (groove < uH + .014) { base = mix(base, vec3(.3, .32, .34), .55); gloss = .1; }
+    if (groove < uH + .014) { base = mix(base, vec3(.34, .36, .38), .65); gloss = .12; amb = max(amb, .42); }
     if (m < 2.5 && n.z > .9) {
       float sa = sin(uA), ca = cos(uA); vec2 l = vec2(p.x * ca - p.y * sa, p.x * sa + p.y * ca); vec4 f = texture(uFace, l * .5 + .5);
       base = mix(base, f.rgb, f.a);
