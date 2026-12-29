@@ -163,7 +163,7 @@ void main(){
     float fresh = mix(uHeat[k], uHeat[k + 1], fract(at));
     vec3 heat = s > 0. ? vec3(.95, .2, .1) : vec3(.1, .34, .95);
     col = env * mix(vec3(.74, .77, .8), vec3(1.), fres) * (.4 + .6 * ao) + dif * .1;
-    col = mix(col, heat * (.38 + .45 * dot(env, vec3(.333)) + .35 * dif), fresh * inBend * smoothstep(.03, s > 0. ? .95 : .42, abs(s)) * .8);
+    col = mix(col, heat * (.38 + .45 * dot(env, vec3(.333)) + .35 * dif), min(.95, fresh * inBend * smoothstep(.03, s > 0. ? .8 : .38, abs(s)) * 1.2));
     if (bore) col *= .22;
   } else if (m > 4.5) {
     col = vec3(1., .62, .03) * (.62 + .5 * dif + .2 * n.z);
