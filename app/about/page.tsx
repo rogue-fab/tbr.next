@@ -32,7 +32,7 @@ export default function AboutPage() {
         </p>
       </section>
 
-      <section className="mb-8 space-y-3">
+      <section id="fairness" className="mb-8 scroll-mt-24 space-y-3">
         <h2 className="text-xl font-semibold">Ownership & conflicts of interest</h2>
         <p className="text-sm text-muted-foreground">
           I am the majority owner of Rogue Fabrication, LLC. That means I have a
@@ -43,12 +43,19 @@ export default function AboutPage() {
           To keep things honest, every brand (including RogueFab) is scored
           using the{" "}
           <Link href="/scoring" className="underline">
-            same published 11-category, 100-point scoring framework
+            same published 14-category, 100-point scoring framework
           </Link>
           . RogueFab does not get special categories, hidden weights, or
           "editor-only" bonuses. If a RogueFab product scores well, it&apos;s
           because it wins on the published criteria. If it doesn&apos;t, the
           score reflects that.
+        </p>
+        <p className="text-sm text-muted-foreground">
+          You can check it yourself. Every review shows how each point was earned and links to our sources. When a rule changes, the{" "}
+          <Link href="/scoring/changelog" className="underline">
+            scoring changelog
+          </Link>{" "}
+          says why, and what it did to RogueFab&apos;s own scores.
         </p>
       </section>
 
@@ -60,8 +67,8 @@ export default function AboutPage() {
         </p>
         <ul className="list-disc pl-6 text-sm text-muted-foreground space-y-1">
           <li>Value for money (complete setup price bands)</li>
-          <li>Max tube diameter and bend radius capability</li>
-          <li>Country of origin and manufacturing</li>
+          <li>Max tube diameter</li>
+          <li>What the maker says about where it and its parts are made</li>
           <li>Maximum bend angle</li>
           <li>Wall thickness capability (for 1.75&quot; DOM)</li>
           <li>Die selection and shapes</li>
