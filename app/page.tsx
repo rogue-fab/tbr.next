@@ -1,4 +1,4 @@
-import ClassicHero from "../components/ClassicHero";
+import HomeHero from "../components/HomeHero";
 import HomePage from "../components/HomePage";
 
 export const revalidate = 3600;
@@ -10,5 +10,5 @@ export const metadata = {
 };
 
 export default function Page() {
-  return <HomePage hero={({ modelCount }) => <ClassicHero modelCount={modelCount} />} />;
+  return <HomePage hero={({ models }) => <HomeHero models={models} />} />;
 }

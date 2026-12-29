@@ -24,6 +24,7 @@
     --hb-out: #0f2530;
     --hb-bg2: #0f3d4d;
     --hb-cta: #0f3d4d;
+    --hb-cta-hover: #17708a;
     --hb-cta-link: #0f5f78;
   }
   .dark {
@@ -45,6 +46,7 @@
     --hb-out: #06171e;
     --hb-bg2: #16475a;
     --hb-cta: #17708a;
+    --hb-cta-hover: #0f5f78;
     --hb-cta-link: #7cc4da;
   }
 }
