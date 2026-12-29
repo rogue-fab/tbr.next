@@ -16,7 +16,7 @@ const readPublishedRowsCached = unstable_cache(
     // Only fields_json is used downstream; keep the cache entry small + JSON-safe.
     return (rows as any[]).map((r) => ({ product_id: r.product_id, fields_json: r.fields_json }));
   },
-  ["published-versions-v1"],
+  ["published-versions-v2"],
   { revalidate: 3600, tags: [CATALOG_CACHE_TAG] },
 );
 

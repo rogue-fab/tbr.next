@@ -3,22 +3,14 @@
 import { Big_Shoulders_Display } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
 
 const display = Big_Shoulders_Display({ subsets: ["latin"], weight: ["800"], display: "swap" });
-
-export type HeroModel = { slug: string; name: string; brand: string; score: number; price: number | null; od: number; angle: number | null };
-/** Sent to the table below when someone asks to see every match. */
-export type HeroPick = { od: number; angle: number; budget: number | null };
-export const HERO_EVENT = "tbr:hero-pick";
 
 const SIZES = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
 const FRACTION: Record<string, string> = { "1": "1", "1.25": "1¼", "1.5": "1½", "1.75": "1¾", "2": "2", "2.25": "2¼", "2.5": "2½" };
 const BUDGETS: (number | null)[] = [1000, 2000, 4000, null];
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-
-/** Which models can do it. A model whose maker gives no single bend angle only counts up to 90°. */
-export const canBend = (m: { od: number; angle: number | null; price: number | null }, p: HeroPick) =>
-  m.od + 0.001 >= p.od && (m.angle ?? 90) >= p.angle && (p.budget == null || (m.price != null && m.price <= p.budget));
 
 const CX = 372, CY = 268, R = 128, LEG = 178, PX_PER_INCH = 27;
 const at = (deg: number, r: number) => { const a = ((deg - 90) * Math.PI) / 180; return [CX + r * Math.cos(a), CY + r * Math.sin(a)] as const; };

@@ -20,6 +20,7 @@ export default function PricingPage() {
         <li>We compare <strong>regular prices</strong>. Sales are never counted.</li>
         <li>We price a <strong>complete setup that can bend tube</strong>, not a bare frame.</li>
         <li>Every brand gets the same rules, including RogueFab, which our founder owns.</li>
+        <li>These rules are new. We&apos;re still correcting some older prices, and a person reviews each one first.</li>
       </ul>
 
       <h2 className={H2}>Sales and discounts</h2>

@@ -46,9 +46,25 @@ export const getCheckedDiePrices = unstable_cache(
     }
     return out;
   },
-  ["checked-die-prices-v1"],
+  ["checked-die-prices-v2"],
   { revalidate: 3600, tags: ["catalog"] },
 );
+
+/** Math problems and answers for the public reviews. Cached with the catalog. */
+const getMathForReviews = unstable_cache(
+  async () => ({ math: await getPriceMath(), decisions: await getPriceDecisions() }),
+  ["review-price-math-v1"],
+  { revalidate: 3600, tags: ["catalog"] },
+);
+
+/**
+ * Price fields of one product that are part of an open math problem, so its review can say they're being corrected.
+ * Set discounts are left out: by our standard they never count.
+ */
+export async function getFieldsBeingCorrected(p: any): Promise<string[]> {
+  const { math, decisions } = await getMathForReviews();
+  return [...new Set(currentProblems(p, math, decisions).filter((m) => !m.dismissed && m.kind !== "discount").flatMap(problemFields))] as string[];
+}
 
 /** Math problems found by reading the makers' pages (saved by the checker). */
 export async function getPriceMath(): Promise<MathProblem[]> {

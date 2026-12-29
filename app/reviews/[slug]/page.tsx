@@ -8,7 +8,7 @@ import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
 import ScoringAndSources from "../../../components/ScoringAndSources";
 import JsonLd from "../../../components/JsonLd";
 import PriceMathCard from "../../../components/PriceMathCard";
-import { getCheckedDiePrices } from "../../../lib/priceAuditRepo";
+import { getCheckedDiePrices, getFieldsBeingCorrected } from "../../../lib/priceAuditRepo";
 import { reviewJsonLd, breadcrumbJsonLd } from "../../../lib/jsonld";
 import { siteBase } from "../../../lib/site";
 import { classifyOrigin, formatOriginLabel } from "../../../lib/originDisplay";
@@ -355,7 +355,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
         <img src={img} alt={title} className="w-full h-64 object-cover" />
       </div>
 
-      <PriceMathCard product={product} checked={checkedDies} />
+      <PriceMathCard product={product} checked={checkedDies} pending={await getFieldsBeingCorrected(product).catch(() => [])} />
 
       {/* Main content grid - responsive with mobile ordering */}
       <section className="mt-8">

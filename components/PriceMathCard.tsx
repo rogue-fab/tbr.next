@@ -4,9 +4,10 @@ import { dieBasis, lineTotal, priceLines, type PriceEnd } from "../lib/priceBasi
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-function Equation({ p, end, title, note }: { p: any; end: PriceEnd; title: string; note: string }) {
+function Equation({ p, end, title, note, pending }: { p: any; end: PriceEnd; title: string; note: string; pending: string[] }) {
   const lines = priceLines(p, end);
   if (!lines.length) return null;
+  const fixing = (key: string) => pending.includes(`${key}Price${end}`) || (key === "stand" && pending.includes("standStatus"));
   return (
     <div>
       <h3 className="text-sm font-semibold text-gray-900 dark:text-gray-100">{title} <span className="font-normal text-gray-600 dark:text-gray-400">{note}</span></h3>
@@ -16,7 +17,7 @@ function Equation({ p, end, title, note }: { p: any; end: PriceEnd; title: strin
             {i > 0 && <span aria-hidden className="hidden text-gray-500 sm:inline">+</span>}
             <span className="flex flex-1 flex-row-reverse items-baseline justify-between gap-2 sm:block">
               <span className="block text-base text-gray-900 dark:text-gray-100">{usd(l.amount)}</span>
-              <span className="block max-w-[15rem] text-xs text-gray-600 dark:text-gray-400">{l.label}{l.zero ? `: ${l.zero}` : l.amount > 0 && l.required ? " (required)" : l.amount > 0 && end === "Max" ? " (optional)" : ""}</span>
+              <span className="block max-w-[15rem] text-xs text-gray-600 dark:text-gray-400">{l.label}{fixing(l.key) ? ": being corrected" : l.zero ? `: ${l.zero}` : l.amount > 0 && l.required ? " (required)" : l.amount > 0 && end === "Max" ? " (optional)" : ""}</span>
             </span>
           </li>
         ))}
@@ -32,7 +33,7 @@ function Equation({ p, end, title, note }: { p: any; end: PriceEnd; title: strin
   );
 }
 
-export default function PriceMathCard({ product, checked }: { product: any; checked: Record<string, number[]> }) {
+export default function PriceMathCard({ product, checked, pending = [] }: { product: any; checked: Record<string, number[]>; pending?: string[] }) {
   const d = dieBasis(product, checked);
   if (!priceLines(product, "Min").length) return null;
   const hold = "We're re-checking exactly which set this price covers.";
@@ -40,9 +41,10 @@ export default function PriceMathCard({ product, checked }: { product: any; chec
     <section id="price" className="scroll-mt-20 rounded-lg border border-gray-200 bg-white p-4 dark:border-gray-700 dark:bg-gray-900">
       <h2 className="text-base font-semibold text-gray-900 dark:text-gray-100">How the price adds up</h2>
       <div className="mt-3 space-y-5">
-        <Equation p={product} end="Min" title="Starting price" note="(this one counts toward the score)" />
-        <Equation p={product} end="Max" title="Highest price" note="(never affects the score)" />
+        <Equation p={product} end="Min" title="Starting price" note="(this one counts toward the score)" pending={pending} />
+        <Equation p={product} end="Max" title="Highest price" note="(never affects the score)" pending={pending} />
       </div>
+      {pending.length > 0 && <p className="mt-3 text-sm text-amber-800 dark:text-amber-300">We found a mistake in the parts marked “being corrected”. The total and score will be updated once the fix is reviewed.</p>}
       {d && (
         <div className="mt-5 border-t border-gray-200 pt-4 text-sm text-gray-700 dark:border-gray-700 dark:text-gray-300">
           <h3 className="font-semibold text-gray-900 dark:text-gray-100">Which dies we priced</h3>

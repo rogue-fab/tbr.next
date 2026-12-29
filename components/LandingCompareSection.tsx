@@ -8,7 +8,7 @@ import type { MandrelTier } from "../lib/validators";
 import MadeInBadge from "./MadeInBadge";
 import { classifyOrigin } from "../lib/originDisplay";
 import { Hand, Wind, Zap } from "lucide-react";
-import { HERO_EVENT, canBend, type HeroPick } from "./HomeHero";
+import { HERO_EVENT, canBend, type HeroPick } from "../lib/heroPick";
 
 
 export type LandingCompareRow = {
