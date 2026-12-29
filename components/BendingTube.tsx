@@ -23,7 +23,7 @@ function bendPath(angle: number, r: number, off: number, start = 0, leg = LEG) {
   return `M ${f(start)} ${f(cy - q)} L ${CX} ${f(cy - q)} A ${f(q)} ${f(q)} 0 ${angle > 180 ? 1 : 0} 1 ${f(x)} ${f(y)} L ${f(x + leg * Math.cos(t))} ${f(y + leg * Math.sin(t))}`;
 }
 
-type Props = {
+export type TubeProps = {
   od: number;
   /** How far the tube is pulled, in degrees. */
   pull: number;
@@ -34,7 +34,7 @@ type Props = {
   onRelease: () => void;
 };
 
-export default function BendingTube({ od, pull, spring, live, onPull, onRelease }: Props) {
+export default function BendingTube({ od, pull, spring, live, onPull, onRelease }: TubeProps) {
   const svg = useRef<SVGSVGElement>(null);
   const [held, setHeld] = useState(false);
   // Hidden extra: point at the gap between the die and the sprung-back tube and a link to /springback appears.

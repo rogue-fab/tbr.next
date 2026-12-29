@@ -2,8 +2,8 @@
 
 import { Big_Shoulders_Display } from "next/font/google";
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
-import BendingTube, { MAX_PULL, SPRING_ANGLE, finished } from "./BendingTube";
+import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
+import BendingTube, { MAX_PULL, SPRING_ANGLE, finished, type TubeProps } from "./BendingTube";
 import { HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
 
 const display = Big_Shoulders_Display({ subsets: ["latin"], weight: ["800"], display: "swap" });
@@ -13,7 +13,15 @@ const FRACTION: Record<string, string> = { "1": "1", "1.25": "1¼", "1.5": "1½"
 const BUDGETS: (number | null)[] = [1000, 1500, 2000, 4000, null];
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-export default function HomeHero({ models }: { models: HeroModel[] }) {
+type Extras = {
+  /** Draws the bender. The flat drawing unless a page passes something else. */
+  Tube?: ComponentType<TubeProps>;
+  /** Shown above the three results. */
+  above?: (pick: HeroPick) => ReactNode;
+  note?: ReactNode;
+};
+
+export default function HomeHero({ models, Tube = BendingTube, above, note }: { models: HeroModel[] } & Extras) {
   const [od, setOd] = useState(1.75);
   // The tube is pulled past the angle you want, then springs back to it when you let go.
   const [pull, setPull] = useState(96);
@@ -110,16 +118,17 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
         </div>
 
         <div className="mx-auto mt-5 w-full max-w-md lg:mt-0 lg:max-w-none">
-          <BendingTube od={od} pull={pull} spring={spring} live={live} onPull={bend} onRelease={release} />
+          <Tube od={od} pull={pull} spring={spring} live={live} onPull={bend} onRelease={release} />
           <label className="-mt-2 flex items-center gap-3 text-sm font-bold lg:-mt-4">
             Bend angle
             <input type="range" min={0} max={MAX_PULL} step={1} value={Math.round(pull)} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`Pulled to ${Math.round(pull)} degrees, springs back to ${finished(pull)}`} className="h-11 flex-1 accent-[color:var(--hb-btn)]" />
             <span data-angle="" className={`${display.className} w-20 text-right text-4xl tabular-nums`}>{shown}°</span>
           </label>
-          <p className="text-sm font-medium">Tube springs back when you let go. We used {Math.round(SPRING_ANGLE * 100)}% here, but it varies with the tube and radius.</p>
+          <p className="text-sm font-medium">Tube springs back when you let go. We used {Math.round(SPRING_ANGLE * 100)}% here, but it varies with the tube and radius.{note}</p>
         </div>
 
         <div className="mt-6 lg:col-span-2">
+          {above?.({ od, angle: asked, budget })}
           <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
             <p className="text-xl font-bold" aria-live="polite">
               {total === 0 ? "None of them can do that at this price." : `${total} of ${models.length} can do it.`}
