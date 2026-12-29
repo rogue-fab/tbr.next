@@ -6,8 +6,9 @@ import { DiagnosticsTab } from '../../../components/admin/tabs/DiagnosticsTab';
 import { BannerTab } from '../../../components/admin/tabs/BannerTab';
 import { AnalyticsTab } from '../../../components/admin/tabs/AnalyticsTab';
 import { PricesTab } from '../../../components/admin/tabs/PricesTab';
+import { FeedbackTab } from '../../../components/admin/tabs/FeedbackTab';
 
-type AdminTab = 'products' | 'prices' | 'diagnostics' | 'analytics' | 'banner';
+type AdminTab = 'products' | 'prices' | 'diagnostics' | 'analytics' | 'feedback' | 'banner';
 
 export default function AdminClient() {
   const [tab, setTab] = React.useState<AdminTab>('products');
@@ -35,6 +36,7 @@ export default function AdminClient() {
           {tabBtn('prices', 'Prices')}
           {tabBtn('diagnostics', 'Diagnostics')}
           {tabBtn('analytics', 'Analytics')}
+          {tabBtn('feedback', 'Feedback')}
           {tabBtn('banner', 'Banner')}
         </nav>
       </div>
@@ -47,6 +49,7 @@ export default function AdminClient() {
           {tab === 'products' && <ProductsTab />}
           {tab === 'prices' && <PricesTab />}
           {tab === 'diagnostics' && <DiagnosticsTab />}
+          {tab === 'feedback' && <FeedbackTab />}
           {tab === 'banner' && <BannerTab />}
         </div>
       )}

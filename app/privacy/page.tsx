@@ -58,6 +58,13 @@ export default function PrivacyPage() {
         time from your browser settings.
       </p>
 
+      <h2 className="mt-8 text-lg font-semibold">Votes</h2>
+      <p className="mt-2">
+        If you answer a &quot;Did you like this?&quot; question, we add one to a total. Your browser remembers your
+        answer. To stop repeat voting, we also keep a one-way code made from your IP address and a
+        secret that changes daily. It isn&apos;t linked to how you voted, and we clear it when the first vote comes in on a later day.
+      </p>
+
       <h2 className="mt-8 text-lg font-semibold">Contact form</h2>
       <p className="mt-2">
         If you contact us, we use your name, email and message only to reply and to verify your
