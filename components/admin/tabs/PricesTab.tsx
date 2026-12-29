@@ -3,11 +3,13 @@
 import { useCallback, useEffect, useId, useMemo, useState } from "react";
 import type { MathKind, MathLine, MathSum } from "../../../lib/priceMath";
 import { money, type PriceAuditItem, type PriceDecision, type PriceVerdict } from "../../../lib/priceAudit";
+import { lineTotal, type PriceEnd, type PriceLine } from "../../../lib/priceBasis";
 import { GENERAL, MAX_COMMENT, type CommentThread } from "../../../lib/priceComments";
 
 type Row = PriceAuditItem & { key: string; verdict: PriceVerdict; reasons: string[]; decision: PriceDecision | null; outdated: boolean; mathProblem: boolean };
 type Snap = { entry: number | null; score: number | null };
-type Model = { id: string; name: string; slug: string; items: Row[]; approved: number; before: Snap; after: Snap };
+type Scan = { at: string; read: number; changed: string[]; onSale: string[]; failed: string[]; manual: string[]; store: string | null };
+type Model = { id: string; name: string; slug: string; scan: Scan | null; lines: Record<PriceEnd, PriceLine[]>; dies: { diePriceMin: string | null; diePriceMax: string | null; leftOut: string[] } | null; items: Row[]; approved: number; before: Snap; after: Snap };
 type Math = {
   id: string; key: string; productId: string; name: string; kind: MathKind; title: string; why: string; links: { label: string; url: string }[];
   canFix: boolean; edited: boolean; dismissed: { note?: string } | null; sums: MathSum[]; before: Snap; after: Snap | null;
@@ -43,6 +45,60 @@ function Step({ title, value, sub, tone }: { title: string; value: string; sub: 
 const Out = ({ href, children }: { href: string; children: React.ReactNode }) => (
   <a href={href} target="_blank" rel="noopener noreferrer" className="text-[length:inherit] font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900">{children}</a>
 );
+
+/** Pick one model and read its prices right now. */
+function ScanBox({ models, busy, onScan }: { models: Model[]; busy: string | null; onScan: (m: Model) => void }) {
+  const [id, setId] = useState(models[0]?.id ?? "");
+  const m = models.find((x) => x.id === id);
+  const s = m?.scan;
+  const running = busy === "scan";
+  return (
+    <section aria-labelledby="scan-h" className="rounded-lg border border-gray-200 bg-white px-4 py-3">
+      <h3 id="scan-h" className="text-sm font-semibold text-gray-900">Check one model now</h3>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <label className="sr-only" htmlFor="scan-model">Model</label>
+        <select id="scan-model" value={id} disabled={running} onChange={(e) => setId(e.target.value)} className="min-h-[40px] w-full max-w-xs rounded-md border border-gray-400 bg-white px-3 text-base text-gray-900 sm:w-auto sm:text-sm">
+          {models.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+        <button type="button" disabled={busy !== null || !m} onClick={() => m && onScan(m)} className="min-h-[40px] rounded-md bg-gray-900 px-4 text-sm font-semibold text-white disabled:opacity-50">{running ? "Reading the pages…" : "Scan prices"}</button>
+      </div>
+      <p className="mt-2 max-w-3xl text-sm text-gray-600">Reads regular prices only. A sale price is noted and never used. Nothing on the live site changes.</p>
+      {s && (
+        <div className="mt-2 max-w-3xl space-y-1 text-sm text-gray-800">
+          <p><strong>Last scan {new Date(s.at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}:</strong> read {s.read} of {s.read + s.failed.length + s.manual.length} prices. {s.changed.length ? `Different from ours: ${s.changed.join("; ")}.` : s.read ? "All of those match ours." : ""}</p>
+          {s.onSale.length > 0 && <p>On sale right now, not counted: {s.onSale.join("; ")}.</p>}
+          {s.store && <p>The store has a cart discount running ({s.store}). We read the prices before it comes off.</p>}
+          {s.failed.length > 0 && <p className="text-amber-900">Couldn&apos;t read, so left as they were: {s.failed.join(" ")}</p>}
+          {s.manual.length > 0 && <p className="text-gray-600">Only the Monday check can read these: {s.manual.join("; ")}.</p>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/** The whole sum this price belongs to, so it's clear nothing required was dropped. Only the part under review is green. */
+function InTotal({ r, lines }: { r: Row; lines: Record<PriceEnd, PriceLine[]> }) {
+  const end: PriceEnd = r.fields.some((f) => f.endsWith("Min")) ? "Min" : "Max";
+  const mine = r.fields[0].replace(/Price(Min|Max)$/, "");
+  const changed = r.current.state === "changed" && r.current.value != null && !r.outdated;
+  const now = lines[end];
+  if (!now?.length) return null;
+  const next = now.map((l) => (l.key === mine && changed ? { ...l, amount: r.current.value! } : l));
+  return (
+    <p className="mt-1 text-sm tabular-nums text-gray-500">
+      {end === "Min" ? "Starting price: " : "Highest price: "}
+      {next.map((l, n) => (
+        <span key={l.key}>
+          {n > 0 && " + "}
+          <span className={l.key === mine ? "font-semibold text-emerald-700" : ""}>{l.label} {money(l.amount)}</span>
+          {l.amount > 0 ? (l.required ? " (required)" : end === "Max" ? " (optional)" : " (not required)") : l.zero ? ` (${l.zero})` : l.required ? <span className="font-semibold text-red-700"> (required, but missing)</span> : ""}
+        </span>
+      ))}
+      {" = "}<span className="font-semibold">{money(lineTotal(next))}</span>
+      {changed && lineTotal(next) !== lineTotal(now) && <> (site shows {money(lineTotal(now))})</>}
+    </p>
+  );
+}
 
 type Talk = { threads: Map<string, CommentThread>; busy: boolean; save: (target: string, text: string) => Promise<boolean>; remove: (id: string) => void };
 
@@ -84,7 +140,7 @@ function Comments({ target, talk, label = "Comment", start = false }: { target: 
   );
 }
 
-function PriceRow({ r, busy, talk, onAnswer }: { r: Row; busy: boolean; talk: Talk; onAnswer: (r: Row, a: "yes" | "no" | null, note?: string) => void }) {
+function PriceRow({ r, model, busy, talk, onAnswer }: { r: Row; model: Model; busy: boolean; talk: Talk; onAnswer: (r: Row, a: "yes" | "no" | null, note?: string) => void }) {
   const [note, setNote] = useState("");
   const [noting, setNoting] = useState(false);
   const look = LOOK[r.verdict];
@@ -99,6 +155,13 @@ function PriceRow({ r, busy, talk, onAnswer }: { r: Row; busy: boolean; talk: Ta
         <h4 className="text-sm font-semibold text-gray-900">{r.label}</h4>
         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${look.chip}`}>{look.label}</span>
       </div>
+
+      <InTotal r={r} lines={model.lines} />
+      {model.dies && r.fields[0].startsWith("die") && (
+        <p className="mt-1 max-w-3xl text-sm text-gray-700">
+          <strong>What this should cover:</strong> {model.dies[r.fields[0] as "diePriceMin" | "diePriceMax"]} <strong>Left out:</strong> {model.dies.leftOut.join("; ")}.
+        </p>
+      )}
 
       <div className="mt-2 grid gap-2 sm:grid-cols-3">
         <Step title="We published" value={money(r.published)} sub={<>recorded {day(r.publishedDate)}</>} />
@@ -119,6 +182,13 @@ function PriceRow({ r, busy, talk, onAnswer }: { r: Row; busy: boolean; talk: Ta
         />
       </div>
 
+      {r.parts && (r.parts.length > 1 || (r.parts[0]?.qty ?? 1) > 1) && r.parts.every((p) => p.value != null) && (
+        <p className="mt-2 text-sm tabular-nums text-gray-700">
+          {r.parts.map((p, n) => <span key={p.name}>{n > 0 && " + "}{p.name} {(p.qty ?? 1) > 1 && `${p.qty} × `}{money(p.value!)}</span>)}
+          {" = "}<strong>{money(Math.round(r.parts.reduce((t, p) => t + p.value! * (p.qty ?? 1), 0) * 100) / 100)}</strong>
+        </p>
+      )}
+      {r.current.sale && <p className="mt-2 text-sm text-gray-700">On sale for {money(r.current.sale.price)} since at least {day(r.current.sale.since)}. Not counted.</p>}
       {r.reasons.length > 0 && (
         <ul className="mt-2 list-disc space-y-0.5 pl-5 text-sm text-gray-700">{r.reasons.map((x) => <li key={x}>{x}</li>)}</ul>
       )}
@@ -316,6 +386,8 @@ export function PricesTab() {
         ))}
       </details>
 
+      <ScanBox models={data.models} busy={busy} onScan={(m) => void post("scan", { action: "scan", productId: m.id }, `${m.name}: scan finished.`)} />
+
       {open.length > 0 && (
         <section aria-labelledby="math-h" className="overflow-hidden rounded-lg border-2 border-violet-700 bg-white">
           <header className="bg-violet-800 px-4 py-3 text-white">
@@ -380,7 +452,7 @@ export function PricesTab() {
               </div>
             )}
           </header>
-          <ul className="divide-y divide-gray-200">{m.shown.map((r) => <PriceRow key={r.key} r={r} busy={busy !== null} talk={talk} onAnswer={answer} />)}</ul>
+          <ul className="divide-y divide-gray-200">{m.shown.map((r) => <PriceRow key={r.key} r={r} model={m} busy={busy !== null} talk={talk} onAnswer={answer} />)}</ul>
         </section>
       ))}
     </div>

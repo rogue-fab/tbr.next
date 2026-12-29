@@ -85,6 +85,15 @@ function badgeClass(points: number, max: number): string {
   return "bg-red-500 text-white";
 }
 
+/** What a maker's own site says about instructions when no manual is online. Never changes points. */
+const OFFLINE_MANUAL: { id: RegExp; text: string; url: string }[] = [
+  {
+    id: /^roguefab-/,
+    text: "RogueFab's manual isn't online. Its FAQ says you can get its “detailed full-color instructions” from the company “if you've lost them”, which suggests they come with the weld-together kit. It still scores 0 here.",
+    url: "https://www.roguefab.com/faqs/",
+  },
+];
+
 export default function ScoringAndSources({ score, product }: Props) {
   const breakdown = Array.isArray(score?.breakdown) ? score.breakdown : [];
   const byKey = new Map<string, (typeof breakdown)[number]>();
@@ -115,6 +124,10 @@ export default function ScoringAndSources({ score, product }: Props) {
           const max = hit?.maxPoints ?? cat.maxPoints ?? 0;
           const cites = citationsForCategory(product, cat.key);
           const explainer = SCORING_EXPLAINERS[cat.key] ?? "";
+          const offline =
+            cat.key === "easeOfUseSetup" && !/^(yes|true|1)$/i.test(str(product.hasManual))
+              ? OFFLINE_MANUAL.find((m) => m.id.test(str(product.id)))
+              : undefined;
 
           return (
             <details key={cat.key} className="group px-3 py-2">
@@ -157,6 +170,12 @@ export default function ScoringAndSources({ score, product }: Props) {
                   <div>
                     <div className="font-semibold text-gray-700 dark:text-gray-300">This machine</div>
                     <p className="text-gray-600 dark:text-gray-400">{hit.reasoning}</p>
+                    {offline && (
+                      <p className="mt-1 text-gray-600 dark:text-gray-400">
+                        {offline.text}{" "}
+                        <a href={offline.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline dark:text-blue-400">RogueFab FAQ</a>
+                      </p>
+                    )}
                   </div>
                 )}
                 <div>

@@ -18,6 +18,20 @@ type Change = {
 // effect on scores stated plainly — including the effect on RogueFab.
 const CHANGES: Change[] = [
   {
+    date: "December 2026",
+    title: "One written standard for prices, and every price rechecked against it",
+    what: [
+      "Only regular prices count. Sales, coupons, cart discounts, bundle discounts and clearance items never do. A sale that runs at every check for 90 days becomes the regular price.",
+      "The starting price is the cheapest complete setup that can bend tube, from the maker's own parts: the bender, the power it can't run without, one full round-tube die set, and a stand if it needs one.",
+      "Dies are compared like for like: inch-size round tube, 180° when the maker sells it, set up for steel. Square, pipe and metric dies, aluminum setups and thin-wall upgrades are left out.",
+      "Every review now shows the sum part by part and names the die sets we priced.",
+    ],
+    why:
+      "Some totals added up the wrong parts. One bender was priced without the cylinder it can't run without, others had a hydraulic kit added to a bender that works by hand, and RogueFab's three were priced with another brand's ram. Holiday sales would also have moved scores for a week at a time.",
+    effect:
+      "No scoring rule or weight changed, only prices. Scores went up for Pro-Tools 105HD (53→60) and JD2 Model 32 (62→64). They went down for SWAG REV 2 (60→53), Baileigh RDB-050 (56→51, its bender now costs $2,309) and JD2 Model 4 (56→53). RogueFab's starting prices went up (M601 $1,118→$1,294, M605 $1,102→$1,343, M625 $1,679→$2,047), and its scores stayed at 84, 89 and 90. The other nine scores didn't change.",
+  },
+  {
     date: "November 2026",
     title: "Diameter weighted up, Value weighted down, partial S-bend credit, “if documented” scores",
     what: [

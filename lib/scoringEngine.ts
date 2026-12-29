@@ -410,7 +410,7 @@ export function calculateTubeBenderScore(
     maxPoints: 10,
     reasoning:
       `Portability: ${easePort}/3. Evidence checklist: ${easeChk}/7. ` +
-      `Manual=${bender.hasManual ? "Yes" : "No"}, On-machine instructions=${bender.hasOnMachineInstructions ? "Yes" : "No"}, ` +
+      `Manual online=${bender.hasManual ? "Yes" : "not found (one may ship with the machine, but only a manual you can read online scores)"}, On-machine instructions=${bender.hasOnMachineInstructions ? "Yes" : "No"}, ` +
       `Angle reference=${bender.hasAngleReference ? "Yes" : "No"}, Springback guidance=${bender.hasSpringbackGuidance ? "Yes" : "No"}, ` +
       `Rotation aid=${String(bender.rotationAid ?? "none")}, Quick die change=${bender.quickDieChange ? "Yes" : "No"}, ` +
       `Mfr YouTube model content=${bender.hasMfrYoutubeModelContent ? "Yes" : "No"}.`,

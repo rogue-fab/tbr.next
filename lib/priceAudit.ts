@@ -4,6 +4,8 @@
 // what it shows now, and how far that comparison can be trusted. Pure logic only (no database),
 // so the admin tab, the API and the weekly checker all judge a price the same way.
 
+import type { PricePart } from "./priceReaders";
+
 export const PRICE_KEYS = [
   "framePriceMin", "framePriceMax", "diePriceMin", "diePriceMax",
   "hydraulicPriceMin", "hydraulicPriceMax", "standPriceMin", "standPriceMax",
@@ -37,7 +39,13 @@ export type PriceAuditItem = {
     /** Weekly checks in a row that gave this same answer. */
     streak: number;
     note?: string;
+    /** A sale price the page showed next to the regular one. Never used; "since" is for the 90-day rule. */
+    sale?: { price: number; since: string };
   };
+  /** Last total the exact items below added up to while the site showed that same price. Lets a review keep naming the die set after the maker changes its price. */
+  confirmed?: number;
+  /** The exact items this price is made of, so it can be scanned without a person. value = regular price at the last scan. */
+  parts?: (PricePart & { value?: number })[];
   /** Known reasons for doubt about the page itself (moved page, different item, and so on). */
   warnings?: string[];
 };
@@ -55,6 +63,11 @@ export const samePrice = (a: number | null | undefined, b: number | null | undef
 
 /** A one-step move bigger than this usually means a different item or option, not a price rise. */
 export const BIG_MOVE = 0.4;
+
+/** A "sale" seen at every check for this long is treated as the regular price (see /pricing). */
+export const SALE_LIMIT_DAYS = 90;
+export const saleDays = (c: PriceAuditItem["current"]) =>
+  c.sale ? Math.floor((Date.parse(c.checkedAt.slice(0, 10)) - Date.parse(c.sale.since.slice(0, 10))) / 86400000) : 0;
 
 export const itemKey = (i: Pick<PriceAuditItem, "productId" | "fields">) => `${i.productId}.${i.fields.join("+")}`;
 
@@ -81,9 +94,11 @@ export function judgePrice(i: PriceAuditItem): { verdict: PriceVerdict; reasons:
     );
   }
   for (const w of i.warnings ?? []) bad.push(w);
+  const endless = c.sale && saleDays(c) >= SALE_LIMIT_DAYS;
+  if (endless) bad.push(`The ${money(c.sale!.price)} "sale" has run ${saleDays(c)} days. Under our 90-day rule, that's now the regular price.`);
 
   if (c.state === "not-found") return { verdict: "unverified", reasons: bad };
-  if (c.state === "same") return { verdict: "confirmed", reasons: bad };
+  if (c.state === "same") return { verdict: endless ? "risky" : "confirmed", reasons: bad };
 
   if (c.value == null) return { verdict: "unverified", reasons: bad };
   const move = i.published > 0 ? Math.abs(c.value - i.published) / i.published : 1;

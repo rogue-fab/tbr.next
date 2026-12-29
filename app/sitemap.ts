@@ -23,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/guide`, lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/scoring`, lastModified: now, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/scoring/changelog`, lastModified: now, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${base}/pricing`, lastModified: now, changeFrequency: "monthly", priority: 0.5 },
     { url: `${base}/privacy`, lastModified: now, changeFrequency: "yearly", priority: 0.2 },
     { url: `${base}/about`, lastModified: now, changeFrequency: "yearly", priority: 0.4 },
   ];

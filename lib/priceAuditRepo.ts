@@ -2,18 +2,21 @@
 //
 // Two separate rows on purpose: the weekly checker writes "price_audit", the owner's answers live in
 // "price_decisions". Neither can overwrite the other.
+import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 import {
-  itemKey, liveDecision, parsePrice,
+  itemKey, liveDecision, parsePrice, samePrice,
   type PriceAudit, type PriceAuditItem, type PriceDecision, type PriceDecisions,
 } from "./priceAudit";
 import { autoProblems, isEdited, isFixed, mathKey, problemFields, withFix, type MathProblem, type PriceMath } from "./priceMath";
 import type { PriceComment, PriceComments } from "./priceComments";
+import { readParts, type Reading } from "./priceReaders";
 
 const AUDIT_KEY = "price_audit";
 const DECISIONS_KEY = "price_decisions";
 const MATH_KEY = "price_math";
 const COMMENTS_KEY = "price_comments";
+const SCANS_KEY = "price_scans";
 
 async function readKey<T>(key: string): Promise<T | null> {
   const rows = await sql`select value from app_settings where key = ${key} limit 1`;
@@ -30,6 +33,22 @@ export async function getPriceAudit(): Promise<PriceAudit | null> {
   const a = await readKey<PriceAudit>(AUDIT_KEY);
   return a && Array.isArray(a.items) ? a : null;
 }
+
+/** Totals the price check read for the exact die sets named in lib/priceBasis.ts. Cached with the catalog, so visitors don't wake the database. */
+export const getCheckedDiePrices = unstable_cache(
+  async (): Promise<Record<string, number[]>> => {
+    const out: Record<string, number[]> = {};
+    for (const i of (await getPriceAudit())?.items ?? []) {
+      // Items were listed but never read yet: the number can't be tied to them.
+      if (i.parts?.some((p) => p.value == null)) continue;
+      const seen = [i.current.state === "not-found" ? null : i.current.value, i.confirmed].filter((v): v is number => v != null);
+      for (const k of i.fields) if (k.startsWith("die")) out[`${i.productId}.${k}`] = seen;
+    }
+    return out;
+  },
+  ["checked-die-prices-v1"],
+  { revalidate: 3600, tags: ["catalog"] },
+);
 
 /** Math problems found by reading the makers' pages (saved by the checker). */
 export async function getPriceMath(): Promise<MathProblem[]> {
@@ -74,6 +93,70 @@ export async function removePriceComment(id: string): Promise<void> {
 }
 
 export class PriceApplyError extends Error {}
+
+export type PriceScan = { at: string; read: number; changed: string[]; onSale: string[]; failed: string[]; manual: string[]; store: string | null };
+export const getPriceScans = async (): Promise<Record<string, PriceScan>> => (await readKey<Record<string, PriceScan>>(SCANS_KEY)) ?? {};
+
+const cents = (n: number) => Math.round(n * 100) / 100;
+
+/** Fold one scan into an item: regular price only, history kept. Pure. */
+export function applyReading(i: PriceAuditItem, readings: Reading[], today: string): PriceAuditItem {
+  const parts = i.parts!;
+  const sum = (f: (r: Reading) => number) => cents(readings.reduce((t, r, n) => t + f(r) * (parts[n]!.qty ?? 1), 0));
+  const value = sum((r) => r.regular);
+  const same = samePrice(value, i.published);
+  const repeat = same ? i.current.state === "same" : i.current.state === "changed" && i.current.value === value;
+  const { sale: before, ...rest } = i.current;
+  return {
+    ...i,
+    ...(same ? { confirmed: i.published } : {}),
+    parts: parts.map((p, n) => ({ ...p, value: readings[n]!.regular })),
+    current: {
+      ...rest, state: same ? "same" : "changed", value: same ? i.published : value, url: parts[0]!.page, checkedAt: today,
+      streak: repeat ? i.current.streak + (i.current.checkedAt.slice(0, 10) === today ? 0 : 1) : 1,
+      ...(readings.some((r) => r.sale != null) ? { sale: { price: sum((r) => r.sale ?? r.regular), since: before?.since ?? today } } : {}),
+    },
+  };
+}
+
+/** Read one model's prices from the makers' pages right now. Updates the comparison only; never a product price. */
+export async function scanModel(productId: string, opts: { deadline?: number; get?: typeof fetch; save?: boolean } = {}): Promise<PriceScan> {
+  const mine = ((await getPriceAudit())?.items ?? []).filter((i) => i.productId === productId);
+  if (!mine.length) throw new PriceApplyError("There are no prices to scan for this model.");
+  const got = await readParts(mine.flatMap((i) => i.parts ?? []), opts.deadline ?? Date.now() + 45000, opts.get);
+  const now = new Date().toISOString();
+  const scan: PriceScan = { at: now, read: 0, changed: [], onSale: [], failed: [], manual: [], store: null };
+  const fresh = new Map<string, { parts: string; readings: Reading[] }>();
+  for (const i of mine) {
+    if (!i.parts?.length) { scan.manual.push(i.label); continue; }
+    const rs = i.parts.map((p) => got.get(p)!);
+    const bad = rs.find((r): r is string => typeof r === "string");
+    if (bad) { scan.failed.push(`${i.label}: ${bad}`); continue; }
+    for (const r of rs) if (typeof r !== "string" && r.store) scan.store = r.store;
+    fresh.set(itemKey(i), { parts: JSON.stringify(i.parts.map((p) => [p.page, p.read, p.qty])), readings: rs as Reading[] });
+    const next = applyReading(i, rs as Reading[], now.slice(0, 10));
+    scan.read++;
+    if (next.current.state === "changed") scan.changed.push(i.label);
+    if (next.current.sale) scan.onSale.push(i.label);
+  }
+  if (opts.save === false) return scan;
+  await sql.begin(async (tx) => {
+    // Re-read under a lock, so a scan and the weekly check can't undo each other.
+    const rows = await tx`select value from app_settings where key = ${AUDIT_KEY} for update`;
+    const audit = rows[0]?.value as PriceAudit | undefined;
+    if (audit && fresh.size) {
+      const items = audit.items.map((i) => {
+        const f = fresh.get(itemKey(i));
+        return f && i.parts && f.parts === JSON.stringify(i.parts.map((p) => [p.page, p.read, p.qty])) ? applyReading(i, f.readings, now.slice(0, 10)) : i;
+      });
+      await tx`update app_settings set value = ${tx.json({ ...audit, items } as any)}, updated_at = now() where key = ${AUDIT_KEY}`;
+    }
+    const patch = tx.json({ [productId]: scan } as any);
+    await tx`insert into app_settings (key, value, updated_at) values (${SCANS_KEY}, ${patch}, now())
+             on conflict (key) do update set value = app_settings.value || ${patch}, updated_at = now()`;
+  });
+  return scan;
+}
 
 /** Writes one approved price and its citation into a fields blob. */
 export function applyPrice(fields: any, i: PriceAuditItem, today: string): any {

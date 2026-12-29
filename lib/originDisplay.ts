@@ -4,9 +4,9 @@
 // what the reader actually sees. Goals:
 //   - We only ever report the MAKER'S claim, never our own origin finding.
 //   - "Made in USA" is shown only for a flat (tier 2) claim, labelled as the
-//     maker's claim. A qualified (tier 1) claim reads "USA claim · qualified",
-//     never a bare "Made in USA" — a maker whose own pages disclose imported
-//     parts must not get a clean "Made in USA" badge from us.
+//     maker's claim. A qualified (tier 1) claim reads "Made in USA (qualified)".
+//     Always show the qualifier right next to the claim: a maker whose own pages
+//     disclose imported parts must not get a bare "Made in USA" from us.
 //   - The "Assembled in USA" phrasing is never emitted anywhere.
 //
 // This does NOT change scoring or the stored data — Category 11 (USA
@@ -14,7 +14,7 @@
 // the underlying tiers.
 
 export type OriginDisplay = {
-  /** Prominent label, e.g. "Made in USA", "USA claim", or "Origin not disclosed". */
+  /** Prominent label, e.g. "Made in USA" or "Origin not disclosed". */
   primary: string;
   /** Tiny secondary qualifier, e.g. "maker's claim" or "qualified". */
   qualifier?: string;
@@ -34,7 +34,7 @@ export function classifyOrigin(value?: string | null): OriginDisplay {
   if (tier) {
     const t = Number(tier[1]);
     if (t >= 2) return { primary: "Made in USA", qualifier: "maker's claim", usa: true };
-    if (t === 1) return { primary: "USA claim", qualifier: "qualified", usa: true };
+    if (t === 1) return { primary: "Made in USA", qualifier: "qualified", usa: true };
     return { primary: "Origin not disclosed", usa: false };
   }
 
@@ -53,7 +53,7 @@ export function classifyOrigin(value?: string | null): OriginDisplay {
     const qualified =
       !s.includes("unqualified") && (s.includes("qualified") || s.includes("assembled"));
     return qualified
-      ? { primary: "USA claim", qualifier: "qualified", usa: true }
+      ? { primary: "Made in USA", qualifier: "qualified", usa: true }
       : { primary: "Made in USA", qualifier: "maker's claim", usa: true };
   }
 

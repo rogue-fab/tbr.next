@@ -77,7 +77,7 @@ export const CITATION_FIELD_LABELS: Record<string, string> = {
   diePriceMin: "Die price (min)", diePriceMax: "Die price (max)",
   hydraulicPriceMin: "Hydraulics price (min)", hydraulicPriceMax: "Hydraulics price (max)",
   standPriceMin: "Stand price (min)", standPriceMax: "Stand price (max)",
-  portability: "Portability", hasManual: "Manual available",
+  portability: "Portability", hasManual: "Manual online",
   hasOnMachineInstructions: "On-machine instructions", hasAngleReference: "Angle reference",
   hasSpringbackGuidance: "Springback / overbend guidance", rotationAid: "Rotation aid", quickDieChange: "Quick die change",
   hasMfrYoutubeModelContent: "Official model video",

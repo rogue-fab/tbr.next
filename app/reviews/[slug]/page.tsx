@@ -7,6 +7,8 @@ import { slugOf, titleOf, slugForProduct } from "../../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
 import ScoringAndSources from "../../../components/ScoringAndSources";
 import JsonLd from "../../../components/JsonLd";
+import PriceMathCard from "../../../components/PriceMathCard";
+import { getCheckedDiePrices } from "../../../lib/priceAuditRepo";
 import { reviewJsonLd, breadcrumbJsonLd } from "../../../lib/jsonld";
 import { siteBase } from "../../../lib/site";
 import { classifyOrigin, formatOriginLabel } from "../../../lib/originDisplay";
@@ -274,6 +276,9 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     minSystemTotal !== null || maxSystemTotal !== null;
   // ---------------------------------------------------------------------------
 
+  // Which die sets the prices stand for. The page still works if this can't be read.
+  const checkedDies = await getCheckedDiePrices().catch(() => ({}));
+
   // Factual "quick take" for the top of the review — extractable by AI engines.
   const priceStr =
     minSystemTotal != null && minSystemTotal > 0
@@ -337,6 +342,11 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
           source-cited 100-point system
           {priceStr ? `, at a complete-system price of ${priceStr}` : ""}
           {topCat ? `. Strongest category: ${topCat.criteria} (${topCat.points}/${topCat.maxPoints})` : ""}.
+          {priceStr && (
+            <>
+              {" "}<a href="#price" className="underline">See how the price adds up</a>
+            </>
+          )}
         </p>
       )}
       {/* Hero image - keep as-is */}
@@ -344,6 +354,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={img} alt={title} className="w-full h-64 object-cover" />
       </div>
+
+      <PriceMathCard product={product} checked={checkedDies} />
 
       {/* Main content grid - responsive with mobile ordering */}
       <section className="mt-8">
@@ -511,14 +523,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                     </span>
                   </div>
                   <p className="mt-1 text-[0.7rem] text-amber-900/80">
-                    Min system totals are built from the lowest documented prices for frame, dies, hydraulics, and stand/mount that we could verify.{" "}
-                    <Link
-                      href="/scoring#value-for-money"
-                      className="underline"
-                    >
-                      See how we calculate pricing for scoring
-                    </Link>
-                    .
+                    <a href="#price" className="underline">See how this adds up</a>
                   </p>
                 </div>
               )}
