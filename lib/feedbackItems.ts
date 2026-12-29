@@ -1,6 +1,6 @@
 /** Hidden extras readers can vote on. Add a line here for each new one. */
 export const EXTRAS: Record<string, { title: string; path: string }> = {
-  springback: { title: "Springback and radial growth", path: "/springback" },
+  springback: { title: "Springback and radial spring", path: "/springback" },
 };
 export const VOTES = [
   { id: "yes", label: "Yes, more like this" },
