@@ -1,12 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createContactToken } from "../../../lib/contactToken";
-import { sendContactVerificationEmail } from "../../../lib/email";
+import { sendContactToAdmin, sendContactVerificationEmail } from "../../../lib/email";
 import { PHOTO_PERMISSION, PHOTO_PERMISSION_VERSION } from "../../../lib/photoPermission";
-import { insertPendingImage } from "../../../lib/imageSubmissions";
 
 export const runtime = "nodejs";
 
-const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const MAX_IMAGE_BYTES = 6 * 1024 * 1024; // 6 MB
 
 type ContactPayload = {
@@ -18,6 +16,14 @@ type ContactPayload = {
   securityAnswer?: string;
   website?: string;
 };
+
+/** Reads the type from the file itself, so a renamed file can't pass as a photo. */
+function imageType(b: Buffer): string | null {
+  if (b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return "image/jpeg";
+  if (b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) return "image/png";
+  if (b.subarray(0, 4).toString("latin1") === "RIFF" && b.subarray(8, 12).toString("latin1") === "WEBP") return "image/webp";
+  return null;
+}
 
 // Simple in-memory rate limiting (resets on cold start)
 const rateLimitMap = new Map<string, number[]>();
@@ -107,7 +113,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (securityAnswer !== "5") {
+    // Photos skip the math question: the hidden field and the rate limit below still apply.
+    if (!file && securityAnswer !== "5") {
       return NextResponse.json(
         { ok: false, error: "Security verification failed" },
         { status: 400 }
@@ -135,40 +142,33 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Optional photo: validate + store transiently (deleted after email confirmation).
-    let submissionId: string | undefined;
+    // A photo goes straight to the site owner. Nothing is stored here, and the sender has no email to confirm.
     if (file) {
-      const type = (file.type || "").toLowerCase();
-      if (!ALLOWED_IMAGE_TYPES.has(type)) {
-        return NextResponse.json(
-          { ok: false, error: "Photo must be a JPEG, PNG, or WebP image." },
-          { status: 400 },
-        );
+      const bytes = Buffer.from(await file.arrayBuffer());
+      const type = imageType(bytes);
+      if (!type) {
+        return NextResponse.json({ ok: false, error: "Photo must be a JPEG, PNG, or WebP image." }, { status: 400 });
       }
-      if (file.size <= 0 || file.size > MAX_IMAGE_BYTES) {
-        return NextResponse.json(
-          { ok: false, error: "Photo must be under 6 MB." },
-          { status: 400 },
-        );
+      if (bytes.length > MAX_IMAGE_BYTES) {
+        return NextResponse.json({ ok: false, error: "Photo must be under 6 MB." }, { status: 400 });
       }
       try {
-        const bytes = Buffer.from(await file.arrayBuffer());
-        submissionId = await insertPendingImage({
-          imageBytes: bytes,
-          imageType: type,
-          imageName: (file.name || "photo").slice(0, 120),
-        });
-      } catch (err) {
-        console.error("[contact-form] photo store failed:", err);
-        return NextResponse.json(
+        await sendContactToAdmin(
           {
-            ok: false,
-            error:
-              "Photo uploads aren't working right now. Please try again later.",
+            name: name.trim().slice(0, 80),
+            email: email.trim(),
+            subject: subject.trim().slice(0, 160),
+            messageType: "Photo Submission",
+            message: `${message.trim().slice(0, 2000)}\n\nPhoto permission, agreed ${new Date().toISOString().slice(0, 10)} (text version ${PHOTO_PERMISSION_VERSION}):\n${PHOTO_PERMISSION}`,
+            createdAt: Date.now(),
           },
-          { status: 503 },
+          { filename: `photo.${type.split("/")[1]!.replace("jpeg", "jpg")}`, content: bytes, contentType: type },
         );
+      } catch (err) {
+        console.error("[contact-form] photo email failed:", err);
+        return NextResponse.json({ ok: false, error: "Your photo didn't send. Please try again in a few minutes." }, { status: 503 });
       }
+      return NextResponse.json({ ok: true });
     }
 
     // Build payload
@@ -177,11 +177,8 @@ export async function POST(req: NextRequest) {
       email: email.trim(),
       subject: subject.trim(),
       messageType: messageType || "General",
-      message: submissionId
-        ? `${message.trim()}\n\nPhoto permission, agreed ${new Date().toISOString().slice(0, 10)} (text version ${PHOTO_PERMISSION_VERSION}):\n${PHOTO_PERMISSION}`
-        : message.trim(),
+      message: message.trim(),
       createdAt: Date.now(),
-      ...(submissionId ? { submissionId } : {}),
     };
 
     // Create verification token
@@ -198,9 +195,7 @@ export async function POST(req: NextRequest) {
       name: payload.name,
       subject: payload.subject,
       messageType: payload.messageType,
-      message: submissionId
-        ? `${payload.message}\n\n[A product photo is attached and will be sent to us once you confirm.]`
-        : payload.message,
+      message: payload.message,
       verifyUrl: verifyUrl.toString(),
     });
 

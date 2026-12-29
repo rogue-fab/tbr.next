@@ -1,5 +1,11 @@
 import Link from "next/link";
 import ContactForm from "../../components/ContactForm";
+import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
+import { selectPublicModels } from "../../lib/completeness";
+import { slugForProduct } from "../../lib/ids";
+import { pointsLost } from "../../lib/pointsLost";
+
+export const revalidate = 3600;
 
 export const metadata = {
   title: "About & Disclosures | TubeBenderReviews",
@@ -7,7 +13,10 @@ export const metadata = {
     "Who runs TubeBenderReviews, how the scoring works, and how RogueFab fits into the picture.",
 };
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const mine = selectPublicModels(await getAllTubeBendersWithOverlay()).visible
+    .filter((p: any) => p.brand === "RogueFab")
+    .map((p: any) => ({ slug: slugForProduct(p), model: String(p.model), lost: pointsLost(p) }));
   return (
     <main className="container mx-auto px-4 py-10 max-w-4xl">
       {/* Contact Form - Primary CTA */}
@@ -58,6 +67,25 @@ export default function AboutPage() {
           says why, and what it did to RogueFab&apos;s own scores.
         </p>
       </section>
+
+      {mine.length > 0 && (
+        <section id="roguefab-weak-spots" className="mb-8 scroll-mt-24 space-y-3">
+          <h2 className="text-xl font-semibold">Where RogueFab loses points</h2>
+          <p className="text-sm text-muted-foreground">
+            None of my benders is rated for round tube over 2&quot;. If you need to go bigger, buy something else. Our manual isn&apos;t online, and the hydraulic options use imported cylinders. This list comes straight from the live scores:
+          </p>
+          <div className="grid gap-4 sm:grid-cols-3">
+            {mine.map((m) => (
+              <div key={m.slug} className="rounded-lg border border-gray-200 p-4 text-sm dark:border-gray-700">
+                <h3 className="font-semibold"><Link href={`/reviews/${m.slug}`} className="underline">{m.model}</Link></h3>
+                <ul className="mt-2 space-y-1.5">
+                  {m.lost.map((l) => <li key={l.key} className="flex justify-between gap-3"><span>{l.name}</span><span className="whitespace-nowrap font-semibold tabular-nums">{l.points}/{l.max}</span></li>)}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="mb-8 space-y-3">
         <h2 className="text-xl font-semibold">How the scoring works</h2>

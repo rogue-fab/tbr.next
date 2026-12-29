@@ -5,6 +5,7 @@ import { getAllTubeBendersWithOverlay, getPublishedDates, findTubeBenderWithOver
 import { generateAutoProsCons } from "../../../lib/proCons";
 import { slugOf, titleOf, slugForProduct } from "../../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
+import { pointsLost } from "../../../lib/pointsLost";
 import ScoringAndSources from "../../../components/ScoringAndSources";
 import JsonLd from "../../../components/JsonLd";
 import PriceHistory from "../../../components/PriceHistory";
@@ -209,6 +210,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   // Per-product score (total + breakdown) used both for the main score badge
   // and for the full "score math & citation log" breakdown below.
   const score = getProductScore(product);
+  const lost = pointsLost(product).slice(0, 2);
 
   // Allow the score breakdown panel to auto-open when navigated via
   // .../reviews/[slug]?score=details (used by the "pt details" links).
@@ -349,7 +351,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
           <span className="font-semibold">{score.total}/100</span> on our published,
           source-cited 100-point system
           {priceStr ? `, at a complete-system price of ${priceStr}` : ""}
-          {topCat ? `. Strongest category: ${topCat.criteria} (${topCat.points}/${topCat.maxPoints})` : ""}.
+          {topCat ? `. Strongest category: ${topCat.criteria} (${topCat.points}/${topCat.maxPoints})` : ""}
+          {lost.length > 0 ? `. Loses the most on: ${lost.map((l) => `${l.name} (${l.points}/${l.max})`).join(" and ")}` : ""}.
           {priceStr && (
             <>
               {" "}<a href="#price" className="underline">See how the price adds up</a>

@@ -23,10 +23,10 @@ export default function PhotoForm({ models }: { models: { name: string; needed: 
       let small: File;
       try { small = await shrinkPhoto(photo); } catch { throw new Error("We couldn't read that photo. Try a JPEG, or a screenshot of it."); }
       const out = new FormData();
-      for (const k of ["name", "email", "website", "securityAnswer"]) out.set(k, String(f.get(k) ?? ""));
+      for (const k of ["name", "email", "website"]) out.set(k, String(f.get(k) ?? ""));
       out.set("messageType", "Photo Submission");
-      out.set("subject", `Photo: ${f.get("model")}`);
-      out.set("message", [`Bender: ${f.get("model")}`, `Credit: ${f.get("credit") || "none"}`, `Ties to a bender maker: ${f.get("ties") || "none given"}`].join("\n"));
+      out.set("subject", String(f.get("model")));
+      out.set("message", `Bender: ${f.get("model")}\nCredit the photo to: ${f.get("name")}`);
       out.set("photoConsent", f.get("photoConsent") ? "yes" : "");
       out.set("photo", small);
       const r = await fetch("/api/contact", { method: "POST", body: out });
@@ -41,8 +41,8 @@ export default function PhotoForm({ models }: { models: { name: string; needed: 
 
   if (sent) return (
     <div role="status" className="rounded-lg border border-emerald-600 bg-emerald-50 p-5 text-emerald-950">
-      <p className="text-lg font-semibold">One more step: check your email.</p>
-      <p className="mt-1">Click the link we just sent. Your photo doesn&apos;t reach us until you do.</p>
+      <p className="text-lg font-semibold">Got it. Thank you!</p>
+      <p className="mt-1">Your photo is on its way to us. We&apos;ll look at it before it goes on the site.</p>
       <button type="button" onClick={() => setSent(false)} className="mt-3 min-h-[44px] font-semibold underline">Send another photo</button>
     </div>
   );
@@ -61,29 +61,17 @@ export default function PhotoForm({ models }: { models: { name: string; needed: 
         </select>
       </label>
       <div className="grid gap-5 sm:grid-cols-2">
-        <label className={label}>Your name<input required name="name" autoComplete="name" className={field} /></label>
-        <label className={label}>Email<input required type="email" name="email" autoComplete="email" className={field} /></label>
+        <label className={label}>Your name, shop or @handle <span className="font-normal">(shown as the photo credit)</span><input required name="name" maxLength={80} className={field} /></label>
+        <label className={label}>Email <span className="font-normal">(never shown)</span><input required type="email" name="email" autoComplete="email" className={field} /></label>
       </div>
-      <label className={label}>Credit line <span className="font-normal">(optional, shown with the photo)</span>
-        <input name="credit" maxLength={80} placeholder="Name, shop or @handle" className={field} />
-      </label>
-      <label className={label}>Does a bender maker sponsor or employ you?
-        <select required name="ties" defaultValue="" className={field}>
-          <option value="" disabled>Choose one</option>
-          <option>No</option><option>Yes, RogueFab</option><option>Yes, another maker</option>
-        </select>
-      </label>
       <label className="flex items-start gap-3 text-sm leading-relaxed text-gray-800 dark:text-gray-200">
         <input required type="checkbox" name="photoConsent" className="mt-1 h-5 w-5 shrink-0" />
         <span>{PHOTO_PERMISSION}</span>
       </label>
-      <label className={label}>What is 1 + 4? <span className="font-normal">(stops spam)</span>
-        <input required name="securityAnswer" inputMode="numeric" className={`${field} block max-w-[7rem]`} />
-      </label>
       <input name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
       {error && <p role="alert" className="font-semibold text-red-700 dark:text-red-400">{error}</p>}
       <button disabled={busy} className="min-h-[48px] rounded-md bg-[var(--hb-cta)] px-6 text-base font-bold text-white hover:bg-[var(--hb-cta-hover)] disabled:opacity-60">{busy ? "Sending…" : "Send photo"}</button>
-      <p className="text-sm text-gray-600 dark:text-gray-400">We shrink the photo and remove its location data before it leaves your phone. We only use your email to confirm it and to reach you about it.</p>
+      <p className="text-sm text-gray-600 dark:text-gray-400">We shrink the photo and remove its location data before it leaves your phone. We only use your email to reach you about it.</p>
     </form>
   );
 }
