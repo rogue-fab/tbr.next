@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { BANDS, steel } from "../lib/steel";
 
 /** Share of the bend the tube loses when you let go, and how much its radius opens. For show: real tube varies. */
 export const SPRING_ANGLE = 0.06;
@@ -14,14 +15,6 @@ export const finished = (pull: number) => Math.round(pull * (1 - SPRING_ANGLE));
 const CX = 372, CY = 268, R = 128, LEG = 190, PX_PER_INCH = 27;
 const rad = (deg: number) => (deg * Math.PI) / 180;
 const f = (n: number) => n.toFixed(2);
-
-/** Steel shading across the tube. n runs from -1 (inside of the bend) to 1 (outside). */
-const steel = (n: number) => {
-  const lit = 0.16 + 0.56 * Math.max(0, 0.5 * n + 0.87 * Math.sqrt(1 - n * n)) + 0.42 * Math.exp(-(((n - 0.4) / 0.15) ** 2)) + 0.16 * Math.exp(-(((n + 0.8) / 0.13) ** 2));
-  const k = Math.min(1, lit), mix = (a: number, b: number) => Math.round(a + (b - a) * k);
-  return `rgb(${mix(34, 250)},${mix(37, 252)},${mix(43, 255)})`;
-};
-const BANDS = 26;
 
 /** Straight in, round the die, straight out. `off` moves the line sideways: plus is the outside of the bend. */
 function bendPath(angle: number, r: number, off: number, start = 0, leg = LEG) {

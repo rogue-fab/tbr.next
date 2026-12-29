@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import ExtraVote from "../../components/ExtraVote";
+import SpringDemos from "../../components/SpringDemos";
 
 // A hidden extra: reached from the gap in the bending animation. Not in the menu, sitemap or search results.
 export const metadata: Metadata = {
-  title: "Springback and Radial Growth | TubeBenderReviews",
-  description: "Why a bent tube relaxes, why its radius grows, and what each tube bender maker says about it.",
+  title: "Springback and Radial Spring | TubeBenderReviews",
+  description: "Why a bent tube relaxes, what radial spring is, and what each tube bender maker says about it.",
   robots: { index: false, follow: true },
 };
 
@@ -25,53 +26,34 @@ const MAKERS: Maker[] = [
   { name: "SWAG, Woodward Fab, Affordable Bender", angle: "We found nothing published.", radius: null, links: [] },
 ];
 
-/** Same die, before and after. The gap is drawn bigger than life. */
-function GapDrawing() {
-  // r = bend radius, a = angle, off = sideways from the tube's center (plus is outside)
-  const line = (r: number, a: number, off = 0) => {
-    const t = (a * Math.PI) / 180, cy = 80 + r, q = r + off, x = 210 + q * Math.sin(t), y = cy - q * Math.cos(t);
-    return `M 20 ${cy - q} L 210 ${cy - q} A ${q} ${q} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)} L ${(x + 110 * Math.cos(t)).toFixed(1)} ${(y + 110 * Math.sin(t)).toFixed(1)}`;
-  };
-  return (
-    <svg viewBox="0 0 560 390" role="img" aria-label="A bend held on the die, and the same bend after release with a smaller angle and a larger radius" className="mt-6 w-full max-w-xl rounded-lg bg-orange-500">
-      <circle cx="210" cy="230" r="130" fill="#292524" /><circle cx="210" cy="230" r="9" fill="#a8a29e" />
-      <path d={line(172, 84)} fill="none" stroke="#1c1917" strokeWidth="41" /><path d={line(172, 84)} fill="none" stroke="#e7e5e4" strokeWidth="36" />
-      {[-19, 19].map((off) => <path key={off} d={line(150, 96, off)} fill="none" stroke="#1c1917" strokeWidth="3" strokeDasharray="8 7" />)}
-      <g fill="#1c1917" fontSize="18"><text x="418" y="150" fontWeight="700">Solid:</text><text x="418" y="172">after release</text><text x="418" y="222" fontWeight="700">Dashed:</text><text x="418" y="244">held on the die</text></g>
-      <text x="210" y="200" fill="#fff" fontSize="18" fontWeight="700" textAnchor="middle">Die</text>
-    </svg>
-  );
-}
-
 export default function SpringbackPage() {
   return (
     <main className="container mx-auto max-w-3xl px-4 py-10">
       <p className="inline-block rounded-md bg-orange-500 px-3 py-1.5 text-sm font-bold text-stone-900">You found a hidden extra.</p>
       <h1 className="mt-4 text-4xl font-bold leading-tight">Why a bent tube won&apos;t stay put</h1>
       <p className="mt-4 text-lg leading-relaxed">
-        Bend a tube to 90°, let go, and you don&apos;t have 90° any more. The angle opens a few degrees, and the radius gets a little bigger. That sliver of daylight you found next to the die is the second part.
+        Bend a tube to 90°, let go, and you don&apos;t have 90° any more. Two things happened. The angle opened a few degrees: that&apos;s <strong>springback</strong>. The curve also got a little bigger: that&apos;s <strong>radial spring</strong>, and it made the gap you just found.
       </p>
-      <GapDrawing />
-      <p className="mt-2 text-sm text-muted-foreground">The gap is drawn larger than real life so you can see it.</p>
+      <SpringDemos />
 
       <h2 className={H2}>Springback: the angle opens</h2>
       <p className={P}>Bending stretches the outside of the tube and squeezes the inside. Most of that change is permanent, but some of it is elastic, like a spring. When the bender lets go, the elastic part relaxes and the bend opens up.</p>
       <p className={P}>The fix is to overbend. If your tube springs back 4°, bend to 94° to finish at 90°. Stronger metal usually springs back more. So does a larger bend radius.</p>
 
-      <h2 className={H2}>Radial growth: the radius opens too</h2>
-      <p className={P}>The curve itself also relaxes, so the finished bend has a slightly larger centerline radius (CLR) than the die that made it. Fabricators call this radial growth.</p>
+      <h2 className={H2}>Radial spring: the radius opens too</h2>
+      <p className={P}>The curve itself also relaxes, so the finished bend has a slightly larger centerline radius (CLR) than the die that made it. This is radial spring, also called radial growth.</p>
       <p className={P}>Say the radius grows 3%. A 6&quot; die gives you a bend of about 6.18&quot;. That&apos;s easy to miss on one bend, but it can move a hole, a coped joint or the far end of a part with several bends. Measure a test bend and use that radius in your layout.</p>
       <p className={P}>The home page drawing uses 6% for the angle and 3% for the radius. Those are our numbers for show. Your tube will differ.</p>
 
       <h2 className={H2}>What each maker says</h2>
-      <p className={P}>Nearly everyone covers the angle. Only JD2 and Pro-Tools mention the radius on the pages we read, and neither gives a percentage. JD2&apos;s 1/8&quot; allowance would be about 2% if all of it came from the radius. That percentage is our math, not JD2&apos;s claim.</p>
+      <p className={P}>Nearly everyone covers the angle. Only JD2 and Pro-Tools mention radial spring, in their own words, on the pages we read, and neither gives a percentage. JD2&apos;s 1/8&quot; allowance would be about 2% if all of it came from the radius. That percentage is our math, not JD2&apos;s claim.</p>
       <ul className="mt-5 divide-y divide-stone-500/30 border-y border-stone-500/30">
         {MAKERS.map((m) => (
           <li key={m.name} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_1fr]">
             <h3 className="font-bold">{m.name}</h3>
             <div className="space-y-1 text-sm leading-relaxed">
               <p><strong>Angle:</strong> {m.angle}</p>
-              <p><strong>Radius:</strong> {m.radius ?? "Not mentioned that we found."}</p>
+              <p><strong>Radial spring:</strong> {m.radius ?? "Not mentioned that we found."}</p>
               {m.links.length > 0 && <p>{m.links.map(([t, u], i) => <span key={u}>{i > 0 && " · "}<a href={u} target="_blank" rel="noopener noreferrer" className={A}>{t}</a></span>)}</p>}
             </div>
           </li>
@@ -80,7 +62,7 @@ export default function SpringbackPage() {
       <p className="mt-2 text-sm text-muted-foreground">Checked December 2026. RogueFab is owned by this site&apos;s founder. Know of a page we missed? <Link href="/about" className={A}>Tell us</Link>.</p>
 
       <h2 className={H2}>Does this affect the scores?</h2>
-      <p className={P}>How much a tube springs back or grows earns no points and costs none. It depends mostly on your tube and the radius, so it wouldn&apos;t be a fair way to rank benders.</p>
+      <p className={P}>The amount of springback or radial spring earns no points and costs none. It depends mostly on your tube and the radius, so it wouldn&apos;t be a fair way to rank benders.</p>
       <p className={P}>One related thing does count: a maker earns 1 point out of 100 for publishing an overbend number or steps to measure springback. See <Link href="/scoring" className={A}>how scoring works</Link>.</p>
 
       <h2 className={H2}>There&apos;s more where this came from</h2>
