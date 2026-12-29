@@ -493,6 +493,7 @@ export function getProductScore(
     normalizedBreakdown.unshift({
       criteria: "Scoring Inputs (debug)",
       key: "debugInput",
+      earned: [],
       points: 0,
       maxPoints: 0,
       reasoning: JSON.stringify(

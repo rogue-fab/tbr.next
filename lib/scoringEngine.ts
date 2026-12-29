@@ -232,6 +232,8 @@ export interface ScoreBreakdownItem {
   points: number;
   maxPoints: number;
   reasoning: string;
+  /** Rows of lib/scoringRules.ts this machine earned. Their points add up to `points`. */
+  earned: string[];
 }
 
 /**
@@ -384,6 +386,7 @@ export function calculateTubeBenderScore(
     points: 0,
     maxPoints: 16,
     reasoning: "Value for Money pending calculation.",
+    earned: [],
   });
 
   // IMPORTANT: Value points are added at the end (after capability categories are scored).
@@ -395,25 +398,25 @@ export function calculateTubeBenderScore(
   const easeChk = easeChecklistPoints(bender);
   const easePoints = Math.min(10, easePort + easeChk);
 
-  const portabilityLabel =
-    easePort === 3
-      ? "rolling_standard"
-      : easePort === 2
-      ? "portable_with_rolling_option"
-      : easePort === 1
-      ? "portable"
-      : "fixed";
+  const rotationSlug = String(bender.rotationAid ?? "").trim().toLowerCase();
+  const easeEarned = [["move-fixed", "move-portable", "move-option", "move-rolling"][easePort]];
+  if (bender.hasManual) easeEarned.push("ease-manual");
+  if (bender.hasOnMachineInstructions) easeEarned.push("ease-instructions");
+  if (bender.hasAngleReference) easeEarned.push("ease-angle");
+  if (bender.hasSpringbackGuidance) easeEarned.push("ease-springback");
+  if (["clamp_on_analog", "clamp_on_digital", "chuck_or_indexer"].includes(rotationSlug)) easeEarned.push("ease-rotation");
+  if (bender.quickDieChange) easeEarned.push("ease-dies");
+  if (bender.hasMfrYoutubeModelContent) easeEarned.push("ease-video");
 
   scoreBreakdown.push({
     criteria: "Ease of Use & Setup",
     points: easePoints,
     maxPoints: 10,
     reasoning:
-      `Portability: ${easePort}/3. Evidence checklist: ${easeChk}/7. ` +
-      `Manual online=${bender.hasManual ? "Yes" : "not found (one may ship with the machine, but only a manual you can read online scores)"}, On-machine instructions=${bender.hasOnMachineInstructions ? "Yes" : "No"}, ` +
-      `Angle reference=${bender.hasAngleReference ? "Yes" : "No"}, Springback guidance=${bender.hasSpringbackGuidance ? "Yes" : "No"}, ` +
-      `Rotation aid=${String(bender.rotationAid ?? "none")}, Quick die change=${bender.quickDieChange ? "Yes" : "No"}, ` +
-      `Mfr YouTube model content=${bender.hasMfrYoutubeModelContent ? "Yes" : "No"}.`,
+      `${easePort} of 3 pts for moving it, and ${easeChk} of 7 pts for help and features.` +
+      (bender.hasManual ? "" : " We didn't find a manual online. One may ship with the machine, but only a manual you can read online scores.") +
+      (rotationSlug === "magnet_on_tube" ? " Its rotation aid is a magnet on the tube, which doesn't count." : ""),
+    earned: easeEarned,
   });
   totalScore += easePoints;
 
@@ -446,8 +449,11 @@ export function calculateTubeBenderScore(
       maxPoints,
       reasoning:
         od != null
-          ? `Fixed OD tiers (≥2.5"=14, ≥2.375"=12, ≥2.25"=11, ≥2.0"=9, ≥1.75"=6, ≥1.5"=4, smaller=2). OD=${od} in → ${pts}/14. CLR is display-only (not scored).`
-          : "No published/entered max OD (capacity) value; this category scores 0 rather than guessing. CLR is display-only (not scored).",
+          ? `The largest round tube it's rated for is ${od}".`
+          : "The maker doesn't publish a largest tube size, so this scores 0.",
+      earned: [
+        v >= 2.5 ? "od-2.5" : v >= 2.375 ? "od-2.375" : v >= 2.25 ? "od-2.25" : v >= 2 ? "od-2" : v >= 1.75 ? "od-1.75" : v >= 1.5 ? "od-1.5" : v > 0 ? "od-small" : "od-none",
+      ],
     });
   }
 
@@ -476,8 +482,9 @@ export function calculateTubeBenderScore(
       maxPoints,
       reasoning:
         angle != null
-          ? `Fixed angle tiers (≥190°=9, ≥180°=7, ≥120°=4, >0°=2). Angle=${angle}° → ${pts}/9.`
-          : "No published/entered max bend angle value; this category scores 0 rather than guessing.",
+          ? `Its largest published bend is ${angle}°.`
+          : "The maker doesn't publish a largest bend angle, so this scores 0.",
+      earned: [a >= 190 ? "angle-190" : a >= 180 ? "angle-180" : a >= 120 ? "angle-120" : a > 0 ? "angle-small" : "angle-none"],
     });
   }
 
@@ -501,14 +508,14 @@ export function calculateTubeBenderScore(
   const carriedUp = typeof atOD === "number" && Number.isFinite(atOD) && atOD < 1.75;
   const wallBasis = (w: unknown) =>
     carriedDown
-      ? `${w}" max wall is published at ${atOD}" OD, not 1.75"; credited at 1.75" under our carry-down rule (the same wall on a smaller tube takes less force, so this is a floor, never scaled up).`
-      : `${w}" published max wall for 1.75" OD DOM.`;
+      ? `The maker lists a ${w}" wall for ${atOD}" tube, so we use that same wall for 1-3/4" tube.`
+      : `The thickest wall it lists for 1-3/4" DOM steel tube is ${w}".`;
   let wallReasonPart: string;
   let materialReasonPart = "";
 
   if (wallRaw !== undefined && wallRaw !== null && wallRaw !== "" && carriedUp) {
     thicknessScore = 0;
-    wallReasonPart = `${wallRaw}" max wall is published only at ${atOD}" OD, smaller than 1.75"; we never carry a rating up to a larger tube, so thickness scores 0.`;
+    wallReasonPart = `The maker only lists a ${wallRaw}" wall for ${atOD}" tube. That's smaller than 1-3/4", so it doesn't count.`;
   } else if (wallRaw !== undefined && wallRaw !== null && wallRaw !== "") {
     const thickness = parseFloat(String(wallRaw));
     if (Number.isFinite(thickness)) {
@@ -522,7 +529,7 @@ export function calculateTubeBenderScore(
       // 6: ≥ 0.875" (solid bar; half of 1.75" is 0.875")
       if (thickness >= 0.875) {
         thicknessScore = 6;
-        wallReasonPart = `Supports solid bar bending up to 1.75" diameter (0.875").`;
+        wallReasonPart = `It can bend solid bar up to 1-3/4" across.`;
       } else if (thickness >= 0.25) {
         thicknessScore = 5;
         wallReasonPart = wallBasis(wallRaw);
@@ -540,17 +547,17 @@ export function calculateTubeBenderScore(
         wallReasonPart = wallBasis(wallRaw);
       } else {
         thicknessScore = 0;
-        wallReasonPart = `${wallBasis(wallRaw)} Below the scoring threshold.`;
+        wallReasonPart = `${wallBasis(wallRaw)} That's too thin to score.`;
       }
     } else {
       thicknessScore = 0;
-      wallReasonPart = `Unparseable wall thickness value: ${String(wallRaw)}.`;
+      wallReasonPart = "We couldn't read its wall thickness, so that part scores 0.";
     }
   } else {
     // No published wall data at or above the reference size: thickness only.
     thicknessScore = 0;
     wallReasonPart =
-      "No max wall thickness published for 1.75\" OD DOM or any larger tube; thickness points are 0 rather than guessing.";
+      "The maker doesn't list a wall thickness for 1-3/4\" DOM tube or anything larger, so that part scores 0.";
   }
 
   {
@@ -599,7 +606,7 @@ export function calculateTubeBenderScore(
     if (rawMaterials.length === 0) {
       materialScore = 0;
       materialReasonPart =
-        "No published material compatibility list; materials sub-score is 0.";
+        "The maker doesn't list which metals it can bend.";
     } else {
       const covered: string[] = [];
       if (hasSteel) covered.push("steel");
@@ -619,8 +626,8 @@ export function calculateTubeBenderScore(
 
       materialReasonPart =
         coveredCount > 0
-          ? `Documented materials (${coveredCount}/7): ${covered.join(", ")}.`
-          : "Materials list provided but none matched the scored material list (steel, stainless, 4130, aluminum, titanium, copper, brass).";
+          ? `Metals listed: ${covered.join(", ")}.`
+          : "None of the metals it lists are on our list of 7.";
     }
   }
 
@@ -631,6 +638,10 @@ export function calculateTubeBenderScore(
     points: wallScore,
     maxPoints: 10,
     reasoning: `${wallReasonPart} ${materialReasonPart}`.trim(),
+    earned: [
+      ["wall-none", "wall-0.095", "wall-0.12", "wall-0.156", "wall-0.188", "wall-0.25", "wall-0.875"][thicknessScore],
+      ["metal-0", "metal-1", "metal-3", "metal-5", "metal-7"][materialScore],
+    ],
   });
   totalScore += wallScore;
 
@@ -719,10 +730,12 @@ export function calculateTubeBenderScore(
     maxPoints: 8,
     reasoning:
       coveredShapes.length === 0
-        ? "No published/entered die-family coverage for this frame; this category scores 0 rather than guessing."
-        : `Documented die coverage for: ${coveredShapes.join(
-            ", ",
-          )}. Points are awarded only for die families the bender manufacturer explicitly documents as compatible for this frame, including any clearly claimed third-party die ecosystems.`,
+        ? "The maker doesn't list any dies for this bender, so this scores 0."
+        : "We count a die type only if the maker says it fits this bender, including dies from other brands it names.",
+    earned: ([
+      [hasRound, "die-round"], [hasPipe, "die-pipe"], [hasSquare, "die-square"], [hasEmt, "die-emt"],
+      [hasMetricRound, "die-metric-round"], [hasMetricSquareRect, "die-metric-square"], [hasPlastic, "die-plastic"], [hasOtherShape, "die-other"],
+    ] as [boolean, string][]).filter(([on]) => on).map(([, id]) => id),
   });
   totalScore += dieScore;
 
@@ -756,8 +769,9 @@ export function calculateTubeBenderScore(
     maxPoints: 3,
     reasoning:
       Number.isFinite(yearsNum) && yearsNum > 0
-        ? `Scored from stated years in business: ${yearsNum}.`
-        : "No published/entered years-in-business value; this category scores 0 rather than guessing from brand.",
+        ? `The brand has been in business for ${yearsNum} years.`
+        : "The maker doesn't say how long it has been in business, so this scores 0.",
+    earned: [["years-none", "years-1", "years-10", "years-25"][businessScore]],
   });
   totalScore += businessScore;
 
@@ -848,8 +862,12 @@ export function calculateTubeBenderScore(
     maxPoints: 8,
     reasoning:
       upgradePieces.length === 0
-        ? "No published/entered upgrade-path data beyond the base configuration for power, LRA control, or bend-quality tooling; this category scores 0 rather than guessing."
-        : `Documented upgrade path covering: ${upgradePieces.join(", ")}.`,
+        ? "The maker doesn't list any of these upgrades, so this scores 0."
+        : `The maker offers ${upgradePieces.length} of these 8 upgrades.`,
+    earned: ([
+      [hasPowerUpgradePath, "up-power"], [hasLengthStop, "up-length"], [hasRotationIndexing, "up-rotation"], [hasAngleMeasurement, "up-angle"],
+      [hasAutoStop, "up-autostop"], [hasThickWallUpgrade, "up-thick"], [hasThinWallUpgrade, "up-thin"], [hasWiperDieSupport, "up-wiper"],
+    ] as [boolean, string][]).filter(([on]) => on).map(([, id]) => id),
   });
   totalScore += upgradeScore;
 
@@ -874,25 +892,19 @@ export function calculateTubeBenderScore(
     mandrelScore = 0;
   }
 
-  let mandrelReason: string;
-  if (mandrelScore === 4) {
-    mandrelReason =
-      "Mandrel bending capability documented by the manufacturer for this frame with a bronze-class mandrel system (e.g., nickel/bronze), or an explicitly equivalent factory-supported system.";
-  } else if (mandrelScore === 2) {
-    mandrelReason =
-      "Economy mandrel option documented by the manufacturer for this frame (non-bronze mandrels such as plastic, aluminum, or steel).";
-  } else {
-    mandrelReason =
-      mandrelRaw.length === 0
-        ? "No published/entered mandrel capability data for this frame; this category scores 0 rather than guessing."
-        : "Mandrel tier is explicitly none (or not documented clearly enough to score). This category scores 0.";
-  }
+  const mandrelReason =
+    mandrelScore === 4
+      ? "The maker offers a bronze mandrel for this bender."
+      : mandrelScore === 2
+      ? "The maker offers a mandrel for this bender, but not a bronze one."
+      : "The maker doesn't document mandrel bending on this bender.";
 
   scoreBreakdown.push({
     criteria: "Mandrel Compatibility",
     points: mandrelScore,
     maxPoints: 4,
     reasoning: mandrelReason,
+    earned: [mandrelScore === 4 ? "mandrel-bronze" : mandrelScore === 2 ? "mandrel-economy" : "mandrel-none"],
   });
   totalScore += mandrelScore;
 
@@ -938,20 +950,21 @@ export function calculateTubeBenderScore(
 
   const sBendReason =
     sBendTierLabel === "full"
-      ? "Meets TubeBenderReviews S-bend definition: two opposite-direction bends with ≤0.125\" straight (tangent) between them, verified via specs/photos. Full credit: 3/3."
+      ? "It makes true S-bends, with 1/8\" or less of straight tube between the bends."
       : sBendTierLabel === "partial"
-      ? `Maker documents opposite-direction (S) bends with a published minimum of ${sbStraight}" straight between them. That is more than our 0.125" true S-bend limit, so partial credit: 2/3.`
+      ? `The maker says it needs at least ${sbStraight}" of straight tube between the bends.`
       : sBendState === "partial"
-      ? "Maker shows S-bends but publishes no minimum straight between them. Partial credit needs a published number, so this scores 0."
+      ? "The maker shows S-bends but doesn't say how much straight tube it needs between them."
       : sBendState === "no"
-      ? "Published/entered data does not qualify under the TubeBenderReviews S-bend definition (≤0.125\" tangent between opposite bends). Marketing \"S-bend\" claims with inches of straight between bends do not qualify."
-      : "No published/entered S-bend capability data for this frame; this category scores 0 rather than guessing.";
+      ? "What the maker publishes doesn't show a true S-bend."
+      : "The maker doesn't publish anything about S-bends.";
 
   scoreBreakdown.push({
     criteria: "S-Bend Capability",
     points: sBendScore,
     maxPoints: 3,
     reasoning: sBendReason,
+    earned: [sBendTierLabel === "full" ? "sbend-true" : sBendTierLabel === "partial" ? "sbend-partial" : "sbend-none"],
   });
   totalScore += sBendScore;
 
@@ -971,10 +984,11 @@ export function calculateTubeBenderScore(
     maxPoints: 2,
     reasoning:
       usaClaim >= 2
-        ? "Manufacturer makes a flat, FTC-unqualified \"Made in USA\" claim (no qualifiers). We score the published claim only — not a legal opinion or factory audit."
+        ? "The maker says “Made in USA” with no exceptions."
         : usaClaim === 1
-        ? "Manufacturer makes a qualified/loose USA claim (e.g. \"assembled in USA\", \"American made\", or \"Made in USA\" alongside disclosed imported content)."
-        : "No published USA-origin claim (imported, foreign, or silent); this category scores 0.",
+        ? "The maker makes a softer USA claim, or its own site shows a major imported part."
+        : "The maker doesn't claim this bender is made in the USA.",
+    earned: [usaClaim >= 2 ? "usa-full" : usaClaim === 1 ? "usa-qualified" : "usa-none"],
   });
   totalScore += usaClaim;
 
@@ -986,19 +1000,22 @@ export function calculateTubeBenderScore(
   // ("n/a"), the component earns its weight. Undocumented / blank => 0.
   const DISCLOSURE_COMPONENTS: { key: string; label: string; weight: number }[] = [
     { key: "discloseFrame", label: "frame", weight: 2 },
-    { key: "discloseDies", label: "dies/tooling", weight: 2 },
-    { key: "discloseHydraulics", label: "hydraulic/power unit", weight: 2 },
+    { key: "discloseDies", label: "dies", weight: 2 },
+    { key: "discloseHydraulics", label: "hydraulics", weight: 2 },
     { key: "discloseMotor", label: "pump/motor", weight: 1 },
-    { key: "discloseControls", label: "controls/electronics", weight: 1 },
+    { key: "discloseControls", label: "controls", weight: 1 },
   ];
   let disclosureScore = 0;
   const disclosedParts: string[] = [];
+  const absentParts: string[] = [];
+  const originEarned: string[] = [];
   for (const comp of DISCLOSURE_COMPONENTS) {
     const st = String((bender as any)[comp.key] ?? "").trim().toLowerCase();
     const earns = st.startsWith("documented") || st.startsWith("n/a") || st === "na";
     if (earns) {
       disclosureScore += comp.weight;
-      disclosedParts.push(st.startsWith("n") ? `${comp.label} (n/a)` : comp.label);
+      (st.startsWith("n") ? absentParts : disclosedParts).push(comp.label);
+      originEarned.push(comp.key.replace("disclose", "origin-").toLowerCase());
     }
   }
   scoreBreakdown.push({
@@ -1006,9 +1023,11 @@ export function calculateTubeBenderScore(
     points: disclosureScore,
     maxPoints: 8,
     reasoning:
-      disclosureScore > 0
-        ? `Component origin documented for: ${disclosedParts.join(", ")}. Scores disclosure quality only (USA or imported both count); undocumented components score 0.`
-        : "No component-level origin documentation published; this category scores 0. We reward disclosing where major parts come from, not any particular country.",
+      (disclosedParts.length
+        ? `The maker says where these come from: ${disclosedParts.join(", ")}.`
+        : "The maker doesn't say where any of its main parts come from.") +
+      (absentParts.length ? ` This bender doesn't have these, so they count too: ${absentParts.join(", ")}.` : ""),
+    earned: originEarned,
   });
   totalScore += disclosureScore;
 
@@ -1036,10 +1055,11 @@ export function calculateTubeBenderScore(
     maxPoints: 2,
     reasoning:
       singleSourceScore === 2
-        ? "Complete, fully functional system (frame + dies + hydraulics/lever) available from one primary manufacturer/storefront."
+        ? "You can buy the complete setup from one place."
         : standRequiredUnavailable
-        ? "This machine requires a stand for safe operation but the manufacturer does not sell one, so a complete system cannot be bought from one source. Scores 0."
-        : "No published/entered proof of a complete single-source system for this frame; this category scores 0 rather than guessing.",
+        ? "It needs a stand, and the maker doesn't sell one."
+        : "We found no proof that you can buy the complete setup from one place.",
+    earned: [singleSourceScore === 2 ? "source-one" : "source-more"],
   });
   totalScore += singleSourceScore;
 
@@ -1051,27 +1071,19 @@ export function calculateTubeBenderScore(
   // 2 = clear 1–2 year coverage
   // 3 = clear multi-year or lifetime frame coverage
   const warrantySupportTier = parseTier((bender as any).warrantyTier, 3);
-  let warrantyReason: string;
-
-  if (warrantySupportTier === 3) {
-    warrantyReason =
-      "Clear multi-year or lifetime coverage on major structural components, based on published warranty terms.";
-  } else if (warrantySupportTier === 2) {
-    warrantyReason =
-      "Clear written warranty with roughly 1–2 years of coverage on the machine or major components.";
-  } else if (warrantySupportTier === 1) {
-    warrantyReason =
-      "Some warranty language present, but short, limited, or vague in duration/coverage.";
-  } else {
-    warrantyReason =
-      "No published/entered written warranty terms for this frame (or sold as-is); this category scores 0 rather than guessing.";
-  }
+  const warrantyReason = [
+    "The maker doesn't publish a warranty for this bender, or sells it as-is.",
+    "The warranty is short, limited or vague.",
+    "The maker publishes a 1 to 2 year warranty.",
+    "The maker publishes a warranty of 3 years or more, or lifetime cover on the frame.",
+  ][warrantySupportTier];
 
   scoreBreakdown.push({
     criteria: "Warranty (Published Terms Only)",
     points: warrantySupportTier,
     maxPoints: 3,
-    reasoning: `${warrantyReason} This category is based strictly on published terms; we do not score how well the warranty is honored in practice.`,
+    reasoning: warrantyReason,
+    earned: [`warranty-${warrantySupportTier}`],
   });
   totalScore += warrantySupportTier;
 
@@ -1111,22 +1123,24 @@ export function calculateTubeBenderScore(
   const capBreakdown = capParts.map(([n, p]) => `${n} ${p}`).join(" + ");
 
   let valueReason: string;
+  let valueRow = "value-none";
   if (!Number.isFinite(entryPrice) || entryPrice <= 0) {
     valueScore = 0;
     valueReason =
-      "No documented complete-system price (frame + dies + power + stand). Value cannot be computed, so this category scores 0 rather than guessing.";
+      "There's no published price for a complete setup, so this scores 0.";
   } else {
     const perThousand = capabilityPoints / (entryPrice / 1000);
     valueScore = valuePointsForRatio(perThousand);
+    valueRow =
+      ({ 16: "value-30", 14: "value-25", 11: "value-20", 9: "value-15", 6: "value-12", 4: "value-9", 2: "value-6", 1: "value-low" } as Record<number, string>)[valueScore] ?? "value-none";
     const standNote = String((bender as any).standStatus ?? "")
       .toLowerCase()
       .includes("imputed")
-      ? " Price includes a $200 imputed stand (required for safe use but not sold by the maker; pricing it at $0 would reward an incomplete offering)."
+      ? " The price includes $200 for a stand, because it needs one and the maker doesn't sell it."
       : "";
     valueReason =
-      `Capability points = ${capBreakdown} = ${capabilityPoints} of 71. ` +
-      `${capabilityPoints} ÷ $${entryPrice.toFixed(0)} complete-system price = ` +
-      `${perThousand.toFixed(1)} capability points per $1,000 → ${valueScore}/${maxValuePoints} on our fixed value scale.` +
+      `It earned ${capabilityPoints} of 71 capability points (${capBreakdown}). ` +
+      `${capabilityPoints} points ÷ $${Math.round(entryPrice).toLocaleString("en-US")} × 1,000 = ${perThousand.toFixed(1)} points per $1,000.` +
       standNote;
   }
 
@@ -1136,6 +1150,7 @@ export function calculateTubeBenderScore(
     points: valueScore,
     maxPoints: maxValuePoints,
     reasoning: valueReason,
+    earned: [valueRow],
   };
 
   totalScore += valueScore;

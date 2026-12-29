@@ -13,10 +13,11 @@
 
 import { SCORING_CATEGORIES, TOTAL_POINTS, type ProductScore } from "../lib/scoring";
 import {
-  SCORING_EXPLAINERS,
   CATEGORY_CITATION_FIELDS,
   CITATION_FIELD_LABELS,
 } from "../lib/scoringExplainers";
+import { SCORING_RULES } from "../lib/scoringRules";
+import ScoreRules from "./ScoreRules";
 
 type Props = {
   score: ProductScore;
@@ -103,18 +104,17 @@ export default function ScoringAndSources({ score, product }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm">
+    <section className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm sm:p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
-          How this score was earned — every point, with sources
+          How this score was earned
         </h2>
         <span className="text-xs text-gray-500 dark:text-gray-400">
           {score?.total ?? "—"} / {TOTAL_POINTS}
         </span>
       </div>
       <p className="mt-1 text-[0.72rem] text-gray-600 dark:text-gray-400">
-        Each line shows the points, exactly how that category is scored, how this
-        machine did, and the sources behind the data. Click any line to expand.
+        Open any line to see its points table, how this bender did, and our sources.
       </p>
 
       <div className="mt-3 divide-y divide-gray-200 dark:divide-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
@@ -123,7 +123,6 @@ export default function ScoringAndSources({ score, product }: Props) {
           const pts = hit?.points ?? 0;
           const max = hit?.maxPoints ?? cat.maxPoints ?? 0;
           const cites = citationsForCategory(product, cat.key);
-          const explainer = SCORING_EXPLAINERS[cat.key] ?? "";
           const offline =
             cat.key === "easeOfUseSetup" && !/^(yes|true|1)$/i.test(str(product.hasManual))
               ? OFFLINE_MANUAL.find((m) => m.id.test(str(product.id)))
@@ -133,51 +132,49 @@ export default function ScoringAndSources({ score, product }: Props) {
             <details key={cat.key} className="group px-3 py-2">
               <summary className="flex cursor-pointer select-none items-center justify-between gap-3">
                 <span className="flex items-center gap-2 text-sm font-medium text-gray-900 dark:text-gray-100">
-                  <span className="text-gray-400 transition group-open:rotate-90" aria-hidden="true">
-                    ▶
+                  <span className="inline-block text-lg leading-none text-gray-400 transition group-open:rotate-90" aria-hidden="true">
+                    ›
                   </span>
                   {cat.name}
                 </span>
                 <span className="flex items-center gap-2">
                   {cites.length > 0 ? (
-                    <span className="text-[0.6rem] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">
+                    <span className="hidden text-[0.6rem] font-semibold uppercase tracking-wide text-emerald-600 sm:inline dark:text-emerald-400">
                       {cites.length} source{cites.length === 1 ? "" : "s"}
                     </span>
                   ) : (
-                    <span className="text-[0.6rem] uppercase tracking-wide text-gray-400 dark:text-gray-500">
+                    <span className="hidden text-[0.6rem] uppercase tracking-wide text-gray-400 sm:inline dark:text-gray-500">
                       no source yet
                     </span>
                   )}
                   <span
-                    className={`inline-flex min-w-[3rem] justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClass(
+                    className={`inline-flex min-w-[4.5rem] whitespace-nowrap justify-center rounded-full px-2 py-0.5 text-xs font-semibold ${badgeClass(
                       pts,
                       max,
                     )}`}
                   >
-                    {pts}/{max}
+                    {pts}/{max} pts
                   </span>
                 </span>
               </summary>
 
-              <div className="mt-2 space-y-2 pl-5 text-xs">
-                {explainer && (
-                  <div>
-                    <div className="font-semibold text-gray-700 dark:text-gray-300">How it&apos;s scored</div>
-                    <p className="text-gray-600 dark:text-gray-400">{explainer}</p>
-                  </div>
-                )}
-                {hit?.reasoning && (
-                  <div>
-                    <div className="font-semibold text-gray-700 dark:text-gray-300">This machine</div>
-                    <p className="text-gray-600 dark:text-gray-400">{hit.reasoning}</p>
-                    {offline && (
-                      <p className="mt-1 text-gray-600 dark:text-gray-400">
-                        {offline.text}{" "}
-                        <a href={offline.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline dark:text-blue-400">RogueFab FAQ</a>
-                      </p>
-                    )}
-                  </div>
-                )}
+              <div className="mt-3 space-y-4 pb-2 text-xs sm:pl-5">
+                <div className="max-w-2xl space-y-1.5 text-sm text-gray-700 dark:text-gray-300">
+                  <p className="text-gray-600 dark:text-gray-400">{SCORING_RULES[cat.key]?.summary}</p>
+                  {hit?.reasoning && (
+                    <p>
+                      <span className="font-semibold text-gray-900 dark:text-gray-100">This bender: </span>
+                      {hit.reasoning}
+                    </p>
+                  )}
+                  {offline && (
+                    <p>
+                      {offline.text}{" "}
+                      <a href={offline.url} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline dark:text-blue-400">RogueFab FAQ</a>
+                    </p>
+                  )}
+                </div>
+                <ScoreRules catKey={cat.key} earned={hit?.earned ?? []} />
                 <div>
                   <div className="font-semibold text-gray-700 dark:text-gray-300">Sources</div>
                   {cites.length === 0 ? (

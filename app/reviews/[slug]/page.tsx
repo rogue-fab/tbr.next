@@ -660,7 +660,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
         in one place. Replaces the old duplicate breakdowns and separate
         citation panel.
       */}
-      <div className="mx-auto mt-6 max-w-6xl px-6 pb-10">
+      <div className="mx-auto mt-6 max-w-6xl pb-10 sm:px-6">
         {product && <ScoringAndSources score={score} product={product as any} />}
       </div>
 

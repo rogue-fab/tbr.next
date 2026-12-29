@@ -25,6 +25,7 @@ const CHANGES: Change[] = [
       "The starting price is the cheapest complete setup that can bend tube, from the maker's own parts: the bender, the power it can't run without, one full round-tube die set, and a stand if it needs one.",
       "Dies are compared like for like: inch-size round tube, 180° when the maker sells it, set up for steel. Square, pipe and metric dies, aluminum setups and thin-wall upgrades are left out.",
       "Every review now shows the sum part by part and names the die sets we priced.",
+      "The scoring rules are now points tables, and each review marks the rows that bender earned. We also made one rule clear: a manual scores only if you can read it online. No score changed because of this.",
     ],
     why:
       "Some totals added up the wrong parts. One bender was priced without the cylinder it can't run without, others had a hydraulic kit added to a bender that works by hand, and RogueFab's three were priced with another brand's ram. Holiday sales would also have moved scores for a week at a time.",
