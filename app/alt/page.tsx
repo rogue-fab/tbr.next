@@ -1,5 +1,5 @@
-// Test version of the home page with the interactive hero. Shared by link only: not in the menu, sitemap or search results.
-import HomeHero from "../../components/HomeHero";
+// Test version of the home page with the 3D hero. Shared by link only: not in the menu, sitemap or search results.
+import HomeHero3D from "../../components/HomeHero3D";
 import HomePage from "../../components/HomePage";
 
 export const revalidate = 3600;
@@ -10,5 +10,5 @@ export const metadata = {
 };
 
 export default function AltPage() {
-  return <HomePage hero={({ models }) => <HomeHero models={models} />} />;
+  return <HomePage hero={({ models }) => <HomeHero3D models={models} />} />;
 }
