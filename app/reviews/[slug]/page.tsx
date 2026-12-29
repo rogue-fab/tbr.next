@@ -1,14 +1,15 @@
-import { displayImage } from "../../../lib/productImages";
+import { displayImage, hasPhoto } from "../../../lib/productImages";
 import React from "react";
 import Link from "next/link";
-import { getAllTubeBendersWithOverlay, findTubeBenderWithOverlay } from "../../../lib/catalogOverlay";
+import { getAllTubeBendersWithOverlay, getPublishedDates, findTubeBenderWithOverlay } from "../../../lib/catalogOverlay";
 import { generateAutoProsCons } from "../../../lib/proCons";
 import { slugOf, titleOf, slugForProduct } from "../../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
 import ScoringAndSources from "../../../components/ScoringAndSources";
 import JsonLd from "../../../components/JsonLd";
+import PriceHistory from "../../../components/PriceHistory";
 import PriceMathCard from "../../../components/PriceMathCard";
-import { getCheckedDiePrices, getFieldsBeingCorrected } from "../../../lib/priceAuditRepo";
+import { getCheckedDiePrices, getFieldsBeingCorrected, getPublicPriceHistory } from "../../../lib/priceAuditRepo";
 import { reviewJsonLd, breadcrumbJsonLd } from "../../../lib/jsonld";
 import { siteBase } from "../../../lib/site";
 import { classifyOrigin, formatOriginLabel } from "../../../lib/originDisplay";
@@ -261,12 +262,15 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     .map((s) => s.trim())
     .filter((s) => MATERIAL_KEYS.includes(s));
 
-  const highlightsArray = Array.isArray(product.highlights)
+  const highlightsRaw = Array.isArray(product.highlights)
     ? product.highlights
     : String(product.highlights ?? "")
         .split(/[•\n]/)
         .map((s) => s.trim())
         .filter(Boolean);
+
+  // Two models still have a leftover "test data" entry saved in admin.
+  const highlightsArray = highlightsRaw.filter((h) => !/^test data$/i.test(String(h).trim()));
 
   // --- Pricing: same system totals the score uses (incl. the $200 imputed
   // stand and unicode-dash-safe parsing) — see lib/systemPrice.ts ------------
@@ -278,6 +282,10 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
 
   // Which die sets the prices stand for. The page still works if this can't be read.
   const checkedDies = await getCheckedDiePrices().catch(() => ({}));
+
+  const pendingFields = await getFieldsBeingCorrected(product).catch(() => []);
+  const history = await getPublicPriceHistory(product, pendingFields).catch(() => ({ changes: [], held: [] }));
+  const updated = (await getPublishedDates().catch(() => ({} as Record<string, string>)))[product.id];
 
   // Factual "quick take" for the top of the review — extractable by AI engines.
   const priceStr =
@@ -321,7 +329,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
 
   return (
     <main className="container mx-auto px-4 py-6">
-      <JsonLd data={[reviewJsonLd(product, score?.total ?? null), breadcrumbJsonLd(product)]} />
+      <JsonLd data={[reviewJsonLd(product, score?.total ?? null, updated), breadcrumbJsonLd(product)]} />
       <nav aria-label="Breadcrumb" className="mb-3 text-xs text-gray-500 dark:text-gray-400">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li><Link href="/" className="hover:underline">Home</Link></li>
@@ -349,13 +357,21 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
           )}
         </p>
       )}
+      <p data-owner="" className="mb-4 text-sm text-gray-700 dark:text-gray-300">
+        <strong className="text-gray-900 dark:text-gray-100">Who&apos;s scoring this:</strong> Joseph Gambino publishes this site and owns RogueFab, which {product.brand === "RogueFab" ? "makes this bender" : "competes with this bender"}. <Link href="/about#fairness" className="underline">How we keep that fair</Link>
+      </p>
       {/* Hero image - keep as-is */}
       <div className="rounded-lg overflow-hidden border mb-4">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={img} alt={title} className="w-full h-64 object-cover" />
+        <img src={img} alt={hasPhoto(slugForProduct(product as any)) ? title : ""} className={`h-64 w-full sm:h-80 ${hasPhoto(slugForProduct(product as any)) ? "bg-white object-contain" : "object-cover"}`} />
       </div>
+      {!hasPhoto(slugForProduct(product as any)) && (
+        <p className="-mt-2 mb-4 text-sm text-gray-700 dark:text-gray-300">Got one in your shop? <Link href="/photos" className="font-semibold underline">Send us a photo</Link>.</p>
+      )}
 
-      <PriceMathCard product={product} checked={checkedDies} pending={await getFieldsBeingCorrected(product).catch(() => [])} />
+      <PriceMathCard product={product} checked={checkedDies} pending={pendingFields} />
+
+      <PriceHistory changes={history.changes} held={history.held} />
 
       {/* Main content grid - responsive with mobile ordering */}
       <section className="mt-8">
@@ -462,7 +478,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                   Materials compatibility
                 </h3>
                 <p className="mt-1 text-[0.7rem] text-gray-500 dark:text-gray-400">
-                  Based on manufacturer documentation and test use; not a substitute
+                  Based on manufacturer documentation; not a substitute
                   for checking your exact material spec.
                 </p>
                 <div className="mt-2 flex flex-wrap gap-2">

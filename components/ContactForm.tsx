@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 
-type MessageType = "Accuracy" | "Fairness" | "Manufacturer" | "General" | "Photo Submission";
+type MessageType = "Accuracy" | "Fairness" | "Manufacturer" | "General";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -14,7 +15,6 @@ export default function ContactForm() {
   const [messageType, setMessageType] = useState<MessageType>("General");
   const [securityAnswer, setSecurityAnswer] = useState("");
   const [honeypot, setHoneypot] = useState("");
-  const [photo, setPhoto] = useState<File | null>(null);
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState("");
 
@@ -42,24 +42,6 @@ export default function ContactForm() {
       return;
     }
 
-    if (messageType === "Photo Submission" && !photo) {
-      setStatus("error");
-      setErrorMessage("Please attach a photo, or choose a different message type.");
-      return;
-    }
-    if (photo) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(photo.type)) {
-        setStatus("error");
-        setErrorMessage("Photo must be a JPEG, PNG, or WebP image.");
-        return;
-      }
-      if (photo.size > 6 * 1024 * 1024) {
-        setStatus("error");
-        setErrorMessage("Photo must be under 6 MB.");
-        return;
-      }
-    }
-
     // Honeypot check - if filled, treat as spam but return success
     if (honeypot.trim()) {
       setStatus("success");
@@ -70,38 +52,15 @@ export default function ContactForm() {
       setMessageType("General");
       setSecurityAnswer("");
       setHoneypot("");
-      setPhoto(null);
       return;
     }
 
     try {
-      let response: Response;
-      if (photo) {
-        const fd = new FormData();
-        fd.append("name", name);
-        fd.append("email", email);
-        fd.append("subject", subject);
-        fd.append("message", message);
-        fd.append("messageType", messageType);
-        fd.append("securityAnswer", securityAnswer);
-        fd.append("website", honeypot);
-        fd.append("photo", photo);
-        response = await fetch("/api/contact", { method: "POST", body: fd });
-      } else {
-        response = await fetch("/api/contact", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name,
-            email,
-            subject,
-            message,
-            messageType,
-            securityAnswer,
-            website: honeypot,
-          }),
-        });
-      }
+      const response = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, subject, message, messageType, securityAnswer, website: honeypot }),
+      });
 
       if (response.ok) {
         setStatus("success");
@@ -112,7 +71,6 @@ export default function ContactForm() {
         setMessageType("General");
         setSecurityAnswer("");
         setHoneypot("");
-        setPhoto(null);
       } else {
         const data = await response.json();
         setStatus("error");
@@ -138,13 +96,12 @@ export default function ContactForm() {
 
       {/* Callout boxes */}
       <div className="space-y-4">
-        {/* Independence Notice */}
+        {/* Ownership */}
         <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-          <h3 className="text-sm font-semibold text-blue-900 mb-1">Independence Notice</h3>
+          <h3 className="text-sm font-semibold text-blue-900 mb-1">Who owns this site</h3>
           <p className="text-xs text-blue-800">
-            We do not manufacture any tube bending equipment on this site. Reviews are based on
-            publicly available information and shop experience. RogueFab.com is a separate company
-            and is disclosed where relevant.
+            Joseph Gambino publishes this site and owns RogueFab, which makes some of the tube benders
+            scored here. Every brand is scored from published information, using the same public rules.
           </p>
         </div>
 
@@ -198,7 +155,7 @@ export default function ContactForm() {
               Message Type <span className="text-red-500">*</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(["Accuracy", "Fairness", "Manufacturer", "General", "Photo Submission"] as MessageType[]).map(
+              {(["Accuracy", "Fairness", "Manufacturer", "General"] as MessageType[]).map(
                 (type) => (
                   <button
                     key={type}
@@ -248,25 +205,9 @@ export default function ContactForm() {
             />
           </div>
 
-          {/* Photo upload — only for photo submissions */}
-          {messageType === "Photo Submission" && (
-            <div>
-              <label htmlFor="photo" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                Product photo <span className="text-red-500">*</span>
-              </label>
-              <input
-                type="file"
-                id="photo"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => setPhoto(e.target.files?.[0] ?? null)}
-                className="w-full text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:rounded file:border-0 file:bg-gray-900 file:px-3 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-gray-800"
-              />
-              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                JPEG, PNG, or WebP, up to 6&nbsp;MB. Only upload a photo you took or own — by
-                submitting, you confirm you own the rights and grant us permission to use it.
-              </p>
-            </div>
-          )}
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            Sending a photo of your bender? <Link href="/photos" className="font-semibold underline">Use the photo page</Link>.
+          </p>
 
           {/* Security Verification */}
           <div>
@@ -299,7 +240,7 @@ export default function ContactForm() {
             <p className="text-xs text-gray-700 dark:text-gray-300">
               <strong>One quick step:</strong> after you hit send, we&apos;ll email you a confirmation
               link. You <strong>must</strong> open your inbox and click that link before your message
-              (and any photo) reaches us — this is purely to stop spam.
+              reaches us — this is purely to stop spam.
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
               <strong>Privacy:</strong> We only use your info to reply to you. We do <strong>not</strong>{" "}

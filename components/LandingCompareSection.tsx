@@ -8,7 +8,7 @@ import type { MandrelTier } from "../lib/validators";
 import MadeInBadge from "./MadeInBadge";
 import { classifyOrigin } from "../lib/originDisplay";
 import { Hand, Wind, Zap } from "lucide-react";
-import { HERO_EVENT, canBend, type HeroPick } from "../lib/heroPick";
+import { FIRST_PICK, HERO_CHANGE, HERO_EVENT, canBend, type HeroPick } from "../lib/heroPick";
 
 
 export type LandingCompareRow = {
@@ -349,6 +349,30 @@ function Pill({ children, active }: { children: React.ReactNode; active: boolean
   );
 }
 
+const od = (row: LandingCompareRow) => ({ od: parseFloat(String(row.maxCapacity ?? "").replace(/[^0-9.]/g, "")) || 0, angle: row.bendAngle ?? null, price: row.priceMin });
+const describe = (p: HeroPick) => `${p.od}" tube to ${p.angle}°${p.budget != null ? ` for under $${p.budget.toLocaleString("en-US")}` : ""}`;
+
+/** Says the table ignores the picks at the top of the page, and offers to use them. Own state, so dragging the tube doesn't redraw the table. */
+function NotFiltered({ rows, onUse }: { rows: LandingCompareRow[]; onUse: (p: HeroPick) => void }) {
+  const [p, setP] = useState<HeroPick>(FIRST_PICK);
+  useEffect(() => {
+    const on = (e: Event) => setP((e as CustomEvent<HeroPick>).detail);
+    window.addEventListener(HERO_CHANGE, on);
+    return () => window.removeEventListener(HERO_CHANGE, on);
+  }, []);
+  const n = rows.filter((r) => canBend(od(r), p)).length;
+  return (
+    <div data-table-note="all" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-base text-gray-800 dark:text-gray-200">
+      <p>This table lists every bender. The tube you bent above doesn&apos;t change it.</p>
+      {n > 0 && n < rows.length && (
+        <button type="button" onClick={() => onUse(p)} className="min-h-[44px] rounded-md border-2 border-[color:var(--hb-cta)] px-4 text-sm font-bold text-gray-900 hover:bg-gray-100 dark:text-gray-100 dark:hover:bg-gray-800">
+          Show only the {n} that can bend {describe(p)}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export default function LandingCompareSection({ rows, modelsCompared, previewMode }: Props) {
   const comparedCount =
     typeof modelsCompared === "number" ? modelsCompared : rows.length;
@@ -386,7 +410,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
 
       if (mandrelOnly && !isMandrelOn(row.mandrel)) return false;
 
-      if (pick && !canBend({ od: parseFloat(String(row.maxCapacity ?? "").replace(/[^0-9.]/g, "")) || 0, angle: row.bendAngle ?? null, price: row.priceMin }, pick)) return false;
+      if (pick && !canBend(od(row), pick)) return false;
 
       return true;
     });
@@ -394,20 +418,17 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
 
   return (
     <section id="compare-table" className="mt-10 scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-4 shadow-sm backdrop-blur">
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mb-4 flex flex-col gap-4">
         <div>
-          <h2 className="text-lg font-semibold">
-            {comparedCount} {comparedCount === 1 ? "model" : "models"} compared
+          <h2 className="text-2xl font-bold">
+            {filtered.length === rows.length ? `All ${comparedCount} benders, highest score first` : `${filtered.length} of ${rows.length} benders, highest score first`}
           </h2>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            Products ranked by our 100-point scoring system — highest rated first.
-          </p>
-          {pick && (
-            <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-gray-800 dark:text-gray-200">
-              Showing {filtered.length} that can bend {pick.od}&quot; tube to {pick.angle}°{pick.budget != null ? ` for under $${pick.budget.toLocaleString("en-US")}` : ""}.
-              <button type="button" onClick={() => setPick(null)} className="min-h-[36px] font-medium underline">Show all {rows.length}</button>
+          {pick ? (
+            <p data-table-note="picked" className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md bg-[var(--hb-btn)] px-4 py-2 text-base font-semibold text-[color:var(--hb-btn-ink)]">
+              Only showing benders that can bend {describe(pick)}.
+              <button type="button" onClick={() => setPick(null)} className="min-h-[44px] underline">Show all {rows.length}</button>
             </p>
-          )}
+          ) : <NotFiltered rows={rows} onUse={setPick} />}
           {previewMode && (
             <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">
               Showing the most complete models while we finish verifying the rest.

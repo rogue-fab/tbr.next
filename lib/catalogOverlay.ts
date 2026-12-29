@@ -20,6 +20,16 @@ const readPublishedRowsCached = unstable_cache(
   { revalidate: 3600, tags: [CATALOG_CACHE_TAG] },
 );
 
+/** When each model last changed on the site, by product id. */
+export const getPublishedDates = unstable_cache(
+  async (): Promise<Record<string, string>> => {
+    const rows = (await getLatestPublishedVersionsForProducts(allTubeBenders.map((p) => String(p.id)))) as any[];
+    return Object.fromEntries(rows.filter((r) => r.updated_at).map((r) => [r.product_id, new Date(r.updated_at).toISOString().slice(0, 10)]));
+  },
+  ["published-dates-v1"],
+  { revalidate: 3600, tags: [CATALOG_CACHE_TAG] },
+);
+
 // Last good read held by this server instance. If Neon is down or out of quota,
 // pages keep rendering real data instead of crashing.
 let lastGoodPublishedRows: any[] | null = null;

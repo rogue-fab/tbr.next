@@ -4,7 +4,7 @@ import { Big_Shoulders_Display } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import BendingTube, { MAX_PULL, SPRING_ANGLE, finished, type TubeProps } from "./BendingTube";
-import { HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
+import { HERO_CHANGE, HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
 
 const display = Big_Shoulders_Display({ subsets: ["latin"], weight: ["800"], display: "swap" });
 
@@ -81,6 +81,11 @@ export default function HomeHero({ models, Tube = BendingTube, above, note }: { 
     return { total: ok.length, best: ok.filter((m) => !brands.has(m.brand) && brands.add(m.brand)).slice(0, 3) };
   }, [models, od, asked, budget]);
 
+  // Lets the table below offer the same picks as a filter.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent<HeroPick>(HERO_CHANGE, { detail: { od, angle: asked, budget } }));
+  }, [od, asked, budget]);
+
   const seeAll = () => {
     window.dispatchEvent(new CustomEvent<HeroPick>(HERO_EVENT, { detail: { od, angle: asked, budget } }));
     document.getElementById("compare-table")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -144,9 +149,12 @@ export default function HomeHero({ models, Tube = BendingTube, above, note }: { 
             {best.map((m) => (
               <li key={m.slug}>
                 <Link href={`/reviews/${m.slug}`} className="flex h-full items-center gap-3 rounded-md bg-[var(--hb-panel)] px-4 py-3 text-[color:var(--hb-ink)] hover:bg-[var(--hb-panel-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)]">
-                  <span className="min-w-[2.75rem] text-center">
+                  <span className="shrink-0 text-center">
                     <span className="block text-xs font-bold text-[color:var(--hb-sub)]">Score</span>
-                    <span className={`${display.className} block text-5xl leading-none tabular-nums`}>{m.score}</span>
+                    <span data-score="" className="relative mx-2.5 mb-1.5 mt-1 grid h-16 w-16 place-items-center rounded-md bg-[var(--hb-btn)] text-[color:var(--hb-btn-ink)]">
+                      <span className={`${display.className} -mt-1.5 text-5xl leading-none tabular-nums`}>{m.score}</span>
+                      <span className="absolute -bottom-1.5 -right-2.5 rounded bg-[var(--hb-panel)] px-1.5 py-0.5 text-xs font-bold leading-none tabular-nums text-[color:var(--hb-ink)] ring-2 ring-[color:var(--hb-btn)]">/100</span>
+                    </span>
                   </span>
                   <span className="min-w-0">
                     <span className="block font-bold leading-tight">{m.name}</span>
@@ -157,7 +165,7 @@ export default function HomeHero({ models, Tube = BendingTube, above, note }: { 
             ))}
           </ul>
           <p className="mt-4 text-sm font-medium">
-            Scores are out of 100. Built by Joseph Gambino, a mechanical engineer who also owns RogueFab. <Link href="/about#fairness" className="underline underline-offset-2">How we keep that fair</Link>
+            Built by Joseph Gambino, a mechanical engineer who also owns RogueFab, one of the brands scored here. <Link href="/about#fairness" className="underline underline-offset-2">How we keep that fair</Link>
           </p>
         </div>
       </div>

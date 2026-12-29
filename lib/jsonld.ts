@@ -20,8 +20,8 @@ export function organizationJsonLd() {
     url: base,
     logo: `${base}/icon.svg`,
     description:
-      "Independent, transparent tube bender reviews with a 100-point scoring system — every score backed by cited sources.",
-    founder: { "@type": "Person", name: "Joseph Gambino" },
+      "Tube bender comparisons on a published 100-point scoring system, with every score backed by cited sources. Published by Joseph Gambino, who owns RogueFab, one of the brands compared.",
+    founder: { "@type": "Person", name: "Joseph Gambino", jobTitle: "Mechanical engineer", worksFor: { "@type": "Organization", name: "Rogue Fabrication", url: "https://www.roguefab.com" } },
   };
 }
 
@@ -37,7 +37,7 @@ export function websiteJsonLd() {
 }
 
 /** Editorial review of a product (we are the author; the maker's machine is itemReviewed). */
-export function reviewJsonLd(product: any, score: number | null) {
+export function reviewJsonLd(product: any, score: number | null, updated?: string) {
   const base = siteBase();
   const title = titleOf(product);
   const url = `${base}/reviews/${slugForProduct(product)}`;
@@ -60,6 +60,7 @@ export function reviewJsonLd(product: any, score: number | null) {
     author: { "@type": "Organization", name: "TubeBenderReviews", url: base },
     publisher: { "@type": "Organization", name: "TubeBenderReviews" },
     url,
+    ...(updated ? { dateModified: updated } : {}),
   };
 
   if (typeof score === "number" && Number.isFinite(score)) {

@@ -4,9 +4,9 @@ import HomePage from "../components/HomePage";
 export const revalidate = 3600;
 
 export const metadata = {
-  title: "TBR | TubeBenderReviews",
+  title: { absolute: "Tube Bender Reviews: Compare Specs, Real Prices and Scores" },
   description:
-    "Compare popular tube benders side-by-side and find the best choice for your shop.",
+    "Compare tube benders on published specs and complete setup prices. Pick your tube size and bend angle and see which machines can do it, with every source linked.",
 };
 
 export default function Page() {

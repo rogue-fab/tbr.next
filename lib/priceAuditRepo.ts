@@ -5,8 +5,8 @@
 import { unstable_cache } from "next/cache";
 import { sql } from "./db";
 import {
-  itemKey, liveDecision, parsePrice, samePrice,
-  type PriceAudit, type PriceAuditItem, type PriceDecision, type PriceDecisions,
+  itemKey, liveDecision, parsePrice, publicChange, publicHeld, samePrice,
+  type PriceAudit, type PriceChange, type PriceHeld, type PriceAuditItem, type PriceDecision, type PriceDecisions,
 } from "./priceAudit";
 import { autoProblems, isEdited, isFixed, mathKey, problemFields, withFix, type MathProblem, type PriceMath } from "./priceMath";
 import type { PriceComment, PriceComments } from "./priceComments";
@@ -17,6 +17,7 @@ const DECISIONS_KEY = "price_decisions";
 const MATH_KEY = "price_math";
 const COMMENTS_KEY = "price_comments";
 const SCANS_KEY = "price_scans";
+const HISTORY_KEY = "price_history";
 
 async function readKey<T>(key: string): Promise<T | null> {
   const rows = await sql`select value from app_settings where key = ${key} limit 1`;
@@ -49,6 +50,29 @@ export const getCheckedDiePrices = unstable_cache(
   ["checked-die-prices-v2"],
   { revalidate: 3600, tags: ["catalog"] },
 );
+
+/** Save public price changes. Kept for good, one row per change. */
+export async function recordPriceChanges(list: PriceChange[]): Promise<void> {
+  if (!list.length) return;
+  const patch = sql.json(Object.fromEntries(list.map((c) => [c.id, c])) as any);
+  await sql`insert into app_settings (key, value, updated_at) values (${HISTORY_KEY}, ${patch}, now())
+            on conflict (key) do update set value = app_settings.value || ${patch}, updated_at = now()`;
+}
+
+const getHistoryForReviews = unstable_cache(
+  async () => ({ changes: Object.values((await readKey<Record<string, PriceChange>>(HISTORY_KEY)) ?? {}), items: (await getPriceAudit())?.items.filter((i) => publicHeld(i)) ?? [] }),
+  ["review-price-history-v1"],
+  { revalidate: 3600, tags: ["catalog"] },
+);
+
+/** Dated price record for one review. A price still waiting for the owner, or being corrected, is left out. */
+export async function getPublicPriceHistory(p: any, pending: string[]): Promise<{ changes: PriceChange[]; held: PriceHeld[] }> {
+  const { changes, items } = await getHistoryForReviews();
+  return {
+    changes: changes.filter((c) => c.productId === String(p.id)).sort((a, b) => b.foundAt.localeCompare(a.foundAt)),
+    held: items.filter((i) => i.productId === String(p.id) && i.fields.every((k) => parsePrice(p[k]) === i.published && !pending.includes(k))).map((i) => publicHeld(i)!),
+  };
+}
 
 /** Math problems and answers for the public reviews. Cached with the catalog. */
 const getMathForReviews = unstable_cache(
@@ -257,6 +281,8 @@ export async function publishApprovedPrices(productId: string, actor: string): P
     for (const i of items) if (i.fields.every((k) => parsePrice(df?.[k]) === i.published)) df = applyPrice(df, i, today);
     return df;
   });
+  // The price is already live, so a failed history note must not look like a failed publish.
+  await recordPriceChanges(items.flatMap((i) => publicChange(i) ?? [])).catch((e) => console.error("[price history]", e));
   return { version, count: items.length };
 }
 

@@ -114,7 +114,7 @@ export default function AboutPage() {
       </section>
 
       <p className="text-xs text-muted-foreground">
-        Last updated: {new Date().toISOString().split("T")[0]}
+        Last updated: December 29, 2026
       </p>
       </div>
     </main>
