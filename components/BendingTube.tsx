@@ -75,6 +75,17 @@ export default function BendingTube({ od, pull, spring, live, onPull, onRelease 
   const settled = live && !held && spring === 1 && pull >= 30;
   const gapAt = (deg: number, q: number) => `${f(CX + q * Math.sin(rad(deg)))} ${f(CY - q * Math.cos(rad(deg)))}`;
   const gapR = dieR + 4, gapArc = `M ${gapAt(angle * 0.3, gapR)} A ${f(gapR)} ${f(gapR)} 0 0 1 ${gapAt(angle, gapR)}`;
+  // The gap as it really looks: nothing at the start of the bend, widest where the tube leaves. Drawn a bit wider so it shows.
+  const gapShape = () => {
+    const d = r - R, n = 24, near: string[] = [], far: string[] = [];
+    for (let i = 0; i <= n; i++) {
+      const a = (angle * i) / n, c = -d * Math.cos(rad(a));
+      const gap = c + Math.sqrt(c * c - d * d + (r - h) ** 2) - dieR;
+      near.push(gapAt(a, dieR - gap * 0.35));
+      far.push(gapAt(a, dieR + gap * 1.35));
+    }
+    return `M ${near.join(" L ")} L ${far.reverse().join(" L ")} Z`;
+  };
   const drop = () => { if (held) { setHeld(false); onRelease(); } };
 
   return (
@@ -164,7 +175,7 @@ export default function BendingTube({ od, pull, spring, live, onPull, onRelease 
         <g data-gap="" className="cursor-pointer" onPointerEnter={() => { wasShown.current = found; show(); }} onPointerLeave={fade}
           onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback"); }}>
           <path d={gapArc} fill="none" stroke="transparent" strokeWidth="30" pointerEvents="stroke" />
-          {found && <path d={gapArc} fill="none" stroke="var(--hb-accent)" strokeWidth="4" strokeLinecap="round" />}
+          {found && <path data-gap-shape="" d={gapShape()} fill="var(--hb-accent)" pointerEvents="none" />}
         </g>
       )}
     </svg>
