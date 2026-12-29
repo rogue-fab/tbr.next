@@ -1,12 +1,11 @@
 "use client";
 
-import { Big_Shoulders_Display } from "next/font/google";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from "react";
 import BendingTube, { MAX_PULL, SPRING_ANGLE, finished, type TubeProps } from "./BendingTube";
+import { display } from "../lib/displayFont";
 import { HERO_CHANGE, HERO_EVENT, canBend, type HeroModel, type HeroPick } from "../lib/heroPick";
 
-const display = Big_Shoulders_Display({ subsets: ["latin"], weight: ["800"], display: "swap" });
 
 const SIZES = [1, 1.25, 1.5, 1.75, 2, 2.25, 2.5];
 const FRACTION: Record<string, string> = { "1": "1", "1.25": "1¼", "1.5": "1½", "1.75": "1¾", "2": "2", "2.25": "2¼", "2.5": "2½" };

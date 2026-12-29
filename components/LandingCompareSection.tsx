@@ -1,5 +1,6 @@
 'use client';
 
+import { display } from "../lib/displayFont";
 import { displayImage } from "../lib/productImages";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -305,31 +306,11 @@ function ScoreCircle({
   );
 }
 
-/** Rank badge (#1 trophy, #2 silver, #3 bronze, others simple). */
-function RankBadge({ rank }: { rank: number }) {
-  let icon = "🏆";
-  let bg = "bg-amber-50 border-amber-300 text-amber-700";
-
-  if (rank === 2) {
-    icon = "🥈";
-    bg = "bg-slate-50 border-slate-300 text-slate-700";
-  } else if (rank === 3) {
-    icon = "🥉";
-    bg = "bg-orange-50 border-orange-300 text-orange-700";
-  } else if (rank > 3) {
-    icon = "★";
-    bg = "bg-gray-50 dark:bg-gray-900 border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400";
-  }
-
+/** Place by score, in the same lettering as the scores. First place gets the yellow. */
+function RankNumber({ rank }: { rank: number }) {
   return (
-    <span
-      className={[
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium",
-        bg,
-      ].join(" ")}
-    >
-      <span aria-hidden="true">{icon}</span>
-      <span>#{rank}</span>
+    <span data-rank={rank} className={`${display.className} grid h-10 w-9 place-items-center rounded-sm pb-px text-4xl leading-none tabular-nums ${rank === 1 ? "bg-[var(--hb-accent)] text-[#0f2530]" : rank <= 3 ? "text-gray-900 dark:text-gray-100" : "text-gray-500 dark:text-gray-400"}`}>
+      <span className="sr-only">Rank </span>{rank}
     </span>
   );
 }
@@ -517,7 +498,8 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
               </tr>
             )}
             {filtered.map((row, index) => {
-              const rank = index + 1;
+              // Place among all the benders, so filtering never makes a lower one look like first.
+              const rank = 1 + rows.filter((r) => (r.score ?? -1) > (row.score ?? -1)).length;
               const imgSrc = displayImage(row.image, 480);
               return (
                 <tr
@@ -529,7 +511,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   <td className="px-3 py-3 align-middle">
                     <div className="flex items-center gap-3">
                       <div className="hidden sm:block">
-                        <RankBadge rank={rank} />
+                        <RankNumber rank={rank} />
                       </div>
                       <div className="h-14 w-20 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 flex-shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}

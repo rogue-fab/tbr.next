@@ -25,12 +25,15 @@ export default function ExtraVote({ item }: { item: string }) {
     setBusy(true);
     setNote("");
     try {
-      const d = await (await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item, vote }) })).json();
+      const d = await (await fetch("/api/feedback", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ item, vote, screen: [window.screen.width, window.screen.height].sort((a, b) => a - b).join("x") }) })).json();
       if (!d.ok) throw new Error(d.error);
       setVotes(d.votes);
       if (d.counted) {
         setMine(vote);
         try { localStorage.setItem(store, vote); } catch { /* storage is off */ }
+      } else if (d.why === "device") {
+        try { localStorage.setItem(store, vote); } catch { /* storage is off */ }
+        setNote("This device already voted today, so we didn't count it twice.");
       } else setNote("We've had a lot of votes from your connection today, so this one wasn't counted.");
     } catch (e) {
       setNote(e instanceof Error && e.message ? e.message : "Your vote wasn't saved. Please try again.");

@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-/** POST /api/feedback { item, vote }: counts one vote and returns the totals. */
+/** POST /api/feedback { item, vote, screen }: counts one vote and returns the totals. */
 export async function POST(req: NextRequest) {
   const site = req.headers.get("sec-fetch-site");
   if (site && site !== "same-origin") return fail(403, "Votes only count from this site.");
@@ -28,7 +28,8 @@ export async function POST(req: NextRequest) {
   try { body = text.length <= 200 ? JSON.parse(text) : null; } catch { /* handled below */ }
   if (!isExtra(body?.item) || !isVote(body?.vote)) return fail(400, "That isn't a valid vote.");
   try {
-    const r = await castVote(body.item, body.vote, getClientIp(req));
+    const screen = typeof body.screen === "string" && /^\d{2,5}x\d{2,5}$/.test(body.screen) ? body.screen : "";
+    const r = await castVote(body.item, body.vote, getClientIp(req), `${(req.headers.get("user-agent") ?? "").slice(0, 400)}|${screen}`);
     return NextResponse.json({ ok: true, ...r }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return fail(503, "Your vote wasn't saved. Please try again.");

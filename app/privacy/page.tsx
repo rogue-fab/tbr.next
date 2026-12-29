@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: "What TubeBenderReviews collects, why, and what it never does.",
 };
 
-const UPDATED = "December 23, 2026";
+const UPDATED = "December 29, 2026";
 
 export default function PrivacyPage() {
   return (
@@ -61,8 +61,8 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-lg font-semibold">Votes</h2>
       <p className="mt-2">
         If you answer a &quot;Did you like this?&quot; question, we add one to a total. Your browser remembers your
-        answer. To stop repeat voting, we also keep a one-way code made from your IP address and a
-        secret that changes daily. It isn&apos;t linked to how you voted, and we clear it when the first vote comes in on a later day.
+        answer. To stop repeat voting, we also keep one-way codes made from your IP address, browser, screen size and a
+        secret that changes daily. They aren&apos;t linked to how you voted, and we clear them when the first vote comes in on a later day.
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">Contact form</h2>
