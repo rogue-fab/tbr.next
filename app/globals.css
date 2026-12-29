@@ -1,3 +1,50 @@
 ﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Interactive hero and hidden extras: pale steel by day, deep petrol by night, one yellow accent. */
+@layer base {
+  :root {
+    --hb-accent: #ffcf33;
+    --hb-bg: #dce6eb;
+    --hb-ink: #0f2530;
+    --hb-sub: #3f5864;
+    --hb-btn: #0f3d4d;
+    --hb-btn-ink: #ffffff;
+    --hb-btn-hover: #17566b;
+    --hb-edge: #0f3d4d;
+    --hb-panel: #ffffff;
+    --hb-panel-hover: #eef4f7;
+    --hb-bar: #17708a;
+    --hb-line: #0f2530;
+    --hb-part: #1d333d;
+    --hb-die1: #4d7080;
+    --hb-die2: #27444f;
+    --hb-die3: #152b35;
+    --hb-out: #0f2530;
+    --hb-bg2: #0f3d4d;
+    --hb-cta: #0f3d4d;
+    --hb-cta-link: #0f5f78;
+  }
+  .dark {
+    --hb-bg: #0b2a35;
+    --hb-ink: #eaf3f6;
+    --hb-sub: #a9c3cd;
+    --hb-btn: #ffcf33;
+    --hb-btn-ink: #0f2530;
+    --hb-btn-hover: #ffdd66;
+    --hb-edge: #7fa3b1;
+    --hb-panel: #143d4b;
+    --hb-panel-hover: #1b4d5e;
+    --hb-bar: #ffcf33;
+    --hb-line: #8fb0bc;
+    --hb-part: #4a6c7a;
+    --hb-die1: #7395a3;
+    --hb-die2: #3d606e;
+    --hb-die3: #294a57;
+    --hb-out: #06171e;
+    --hb-bg2: #16475a;
+    --hb-cta: #17708a;
+    --hb-cta-link: #7cc4da;
+  }
+}

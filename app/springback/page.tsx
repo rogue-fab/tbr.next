@@ -29,7 +29,7 @@ const MAKERS: Maker[] = [
 export default function SpringbackPage() {
   return (
     <main className="container mx-auto max-w-3xl px-4 py-10">
-      <p className="inline-block rounded-md bg-orange-500 px-3 py-1.5 text-sm font-bold text-stone-900">You found a hidden extra.</p>
+      <p className="inline-block rounded-md bg-[var(--hb-accent)] px-3 py-1.5 text-sm font-bold text-[#0f2530]">You found a hidden extra.</p>
       <h1 className="mt-4 text-4xl font-bold leading-tight">Why a bent tube won&apos;t stay put</h1>
       <p className="mt-4 text-lg leading-relaxed">
         Bend a tube to 90°, let go, and you don&apos;t have 90° any more. Two things happened. The angle opened a few degrees: that&apos;s <strong>springback</strong>. The curve also got a little bigger: that&apos;s <strong>radial spring</strong>, and it made the gap you just found.
@@ -47,7 +47,7 @@ export default function SpringbackPage() {
 
       <h2 className={H2}>What each maker says</h2>
       <p className={P}>Nearly everyone covers the angle. Only JD2 and Pro-Tools mention radial spring, in their own words, on the pages we read, and neither gives a percentage. JD2&apos;s 1/8&quot; allowance would be about 2% if all of it came from the radius. That percentage is our math, not JD2&apos;s claim.</p>
-      <ul className="mt-5 divide-y divide-stone-500/30 border-y border-stone-500/30">
+      <ul className="mt-5 divide-y divide-slate-500/30 border-y border-slate-500/30">
         {MAKERS.map((m) => (
           <li key={m.name} className="grid gap-x-6 gap-y-1 py-4 sm:grid-cols-[9rem_1fr]">
             <h3 className="font-bold">{m.name}</h3>

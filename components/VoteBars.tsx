@@ -13,7 +13,7 @@ export default function VoteBars({ votes, mine }: { votes: Tally; mine?: VoteId 
               <span className={mine === o.id ? "font-bold" : ""}>{o.label}{mine === o.id && " (your vote)"}</span>
               <span className="tabular-nums">{pct}% · {n} {n === 1 ? "vote" : "votes"}</span>
             </div>
-            <div className="mt-1 h-3 rounded-sm bg-stone-500/20"><div className="h-3 rounded-sm bg-orange-500" style={{ width: `${pct}%` }} /></div>
+            <div className="mt-1 h-3 rounded-sm bg-slate-500/25"><div className="h-3 rounded-sm bg-[var(--hb-bar)]" style={{ width: `${pct}%` }} /></div>
           </li>
         );
       })}
