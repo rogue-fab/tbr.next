@@ -69,8 +69,8 @@ export default function PrivacyPage() {
       <p className="mt-2">
         If you contact us, we use your name, email and message only to reply and to verify your
         email address. A photo you send is shrunk
-        on your device first, which removes its location data. We hold it until you confirm your email, then it
-        comes to us by email with the permission you agreed to. If we publish it, only your credit line is shown. We don't add you to any mailing list.
+        on your device first, which removes its location data. It comes
+        straight to us by email with the permission you agreed to. If we publish it, only the name you gave for the credit is shown, never your email. We don't add you to any mailing list.
       </p>
 
       <h2 className="mt-8 text-lg font-semibold">Service providers</h2>

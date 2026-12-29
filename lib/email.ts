@@ -130,8 +130,10 @@ export async function sendContactForwardEmail(
 
   const created = new Date(createdAt);
 
+  // Photos skip the confirmation email, so the address on them hasn't been checked.
+  const heading = attachment ? "New photo (email address not confirmed) from" : "New verified contact submission from";
   const text = [
-    "New verified contact submission from TubeBenderReviews.com",
+    `${heading} TubeBenderReviews.com`,
     "",
     `From: ${name} <${email}>`,
     `Type: ${messageType || "General"}`,
@@ -144,7 +146,7 @@ export async function sendContactForwardEmail(
   ].join("\n");
 
   const html = `
-    <p>New verified contact submission from <strong>TubeBenderReviews.com</strong></p>
+    <p>${heading} <strong>TubeBenderReviews.com</strong></p>
     <p>
       <strong>From:</strong> ${escapeHtml(name)} &lt;${escapeHtml(email)}&gt;<br />
       <strong>Type:</strong> ${escapeHtml(messageType || "General")}<br />

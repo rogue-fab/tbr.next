@@ -7,5 +7,5 @@ import type { HeroModel } from "../lib/heroPick";
 
 /** The hero with the 3D bender and the bar for every machine. On trial at /alt. */
 export default function HomeHero3D({ models }: { models: HeroModel[] }) {
-  return <HomeHero models={models} Tube={Bend3D} above={(pick) => <BenderLineup models={models} {...pick} />} note=" While you pull, red metal is stretching and blue is being squeezed." />;
+  return <HomeHero models={models} Tube={Bend3D} above={(pick) => <BenderLineup models={models} {...pick} />} note=" Red is metal being stretched, blue is metal being squeezed. The color fades once that part is bent." />;
 }
