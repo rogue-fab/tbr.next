@@ -30,7 +30,7 @@ const HOME_FAQ = [
   },
   {
     q: "Is TubeBenderReviews independent — doesn't RogueFab own it?",
-    a: "Full disclosure: this site is published by Joseph Gambino, founder of Rogue Fabrication, which makes RogueFab benders. We don't hide that. What keeps it honest is the method — every machine, RogueFab included, is scored by the same fixed, published rules, and every point shows its math and cites its source, so you can check any result yourself. See our About & Disclosures page.",
+    a: "No, it isn't independent. This site is published by Joseph Gambino, founder of Rogue Fabrication, which makes RogueFab benders. What keeps it honest is the method — every machine, RogueFab included, is scored by the same fixed, published rules, and every point shows its math and cites its source, so you can check any result yourself. See our About & Disclosures page.",
   },
   {
     q: "A spec looks wrong — how do I get it corrected?",

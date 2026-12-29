@@ -11,6 +11,8 @@
 // /public/images/products and add the slug here.
 const HAS_PHOTO = new Set(["roguefab-m601", "roguefab-m605", "roguefab-m625"]);
 
+export const hasPhoto = (slug: string) => HAS_PHOTO.has(slug);
+
 export function displayImage(pathOrSlug: string | null | undefined, size: 480 | 1200): string {
   const name = (pathOrSlug ?? "").split("/").pop()!.replace(/\.(jpe?g|png|webp)$/i, "");
   return `/images/products/${HAS_PHOTO.has(name) ? name : "placeholder"}-${size}.webp`;

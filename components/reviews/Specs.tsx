@@ -43,7 +43,7 @@ export function Specs({ specs }: SpecsProps) {
       <div className="mt-6 p-4 bg-blue-50 rounded-lg">
         <h3 className="font-semibold text-blue-900 mb-2">About These Specifications</h3>
         <p className="text-sm text-blue-800">
-          These specifications are based on manufacturer data and our independent testing. 
+          These specifications come from the manufacturer's published data. We don't test machines. 
           Actual performance may vary depending on material type, wall thickness, and operating conditions.
         </p>
       </div>

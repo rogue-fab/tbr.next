@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createContactToken } from "../../../lib/contactToken";
 import { sendContactVerificationEmail } from "../../../lib/email";
+import { PHOTO_PERMISSION, PHOTO_PERMISSION_VERSION } from "../../../lib/photoPermission";
 import { insertPendingImage } from "../../../lib/imageSubmissions";
 
 export const runtime = "nodejs";
@@ -64,6 +65,7 @@ export async function POST(req: NextRequest) {
       securityAnswer: string | undefined,
       website: string | undefined;
     let file: File | null = null;
+    let photoConsent = false;
 
     const contentType = req.headers.get("content-type") || "";
     if (contentType.includes("multipart/form-data")) {
@@ -75,6 +77,7 @@ export async function POST(req: NextRequest) {
       messageType = form.get("messageType")?.toString();
       securityAnswer = form.get("securityAnswer")?.toString();
       website = form.get("website")?.toString();
+      photoConsent = form.get("photoConsent")?.toString() === "yes";
       const f = form.get("photo");
       if (f && typeof f === "object" && "arrayBuffer" in f) file = f as File;
     } else {
@@ -114,6 +117,11 @@ export async function POST(req: NextRequest) {
     // Honeypot check - if filled, treat as spam but return success
     if (website && website.trim()) {
       return NextResponse.json({ ok: true });
+    }
+
+    // No photo is stored without the permission that goes with it.
+    if (file && !photoConsent) {
+      return NextResponse.json({ ok: false, error: "Please agree to the photo permission first." }, { status: 400 });
     }
 
     // Rate limiting
@@ -156,7 +164,7 @@ export async function POST(req: NextRequest) {
           {
             ok: false,
             error:
-              "Photo uploads are temporarily unavailable — you can still send a message without a photo.",
+              "Photo uploads aren't working right now. Please try again later.",
           },
           { status: 503 },
         );
@@ -169,7 +177,9 @@ export async function POST(req: NextRequest) {
       email: email.trim(),
       subject: subject.trim(),
       messageType: messageType || "General",
-      message: message.trim(),
+      message: submissionId
+        ? `${message.trim()}\n\nPhoto permission, agreed ${new Date().toISOString().slice(0, 10)} (text version ${PHOTO_PERMISSION_VERSION}):\n${PHOTO_PERMISSION}`
+        : message.trim(),
       createdAt: Date.now(),
       ...(submissionId ? { submissionId } : {}),
     };

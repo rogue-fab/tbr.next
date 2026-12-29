@@ -126,3 +126,31 @@ export const parsePrice = (v: unknown): number | null => {
   const n = parseFloat(String(v ?? "").replace(/[$,]/g, ""));
   return Number.isFinite(n) ? n : null;
 };
+
+
+/** One price change shown on a public review. */
+export type PriceChange = { id: string; productId: string; label: string; from: number; to: number; fromSeen: string; fromUrl?: string; foundAt: string; toUrl: string };
+/** One price that a dated copy and the latest check both show. */
+export type PriceHeld = { label: string; price: number; first: string; firstUrl?: string; last: string; lastUrl: string };
+
+/**
+ * The public record of a price change, or null if we shouldn't publish one. Needs a dated copy of the page showing
+ * the old price, and nothing that suggests we compared two different items. Our own corrections never count.
+ */
+export function publicChange(i: PriceAuditItem): PriceChange | null {
+  const { release: r, current: c } = i;
+  if (c.state !== "changed" || c.value == null || r.state !== "match" || judgePrice(i).verdict === "risky") return null;
+  const seen = r.observations.filter((o) => o.value === i.published && o.date < c.checkedAt.slice(0, 10)).sort((a, b) => b.date.localeCompare(a.date))[0];
+  if (!seen) return null;
+  const foundAt = c.checkedAt.slice(0, 10);
+  return { id: `${itemKey(i)}.${foundAt}`, productId: i.productId, label: i.label, from: i.published, to: c.value, fromSeen: seen.date, ...(seen.url ? { fromUrl: seen.url } : {}), foundAt, toUrl: c.url };
+}
+
+/** Same rule for a price that hasn't moved: a dated copy at least 60 days older than the latest check. */
+export function publicHeld(i: PriceAuditItem): PriceHeld | null {
+  const { release: r, current: c } = i;
+  if (c.state !== "same" || r.state !== "match" || judgePrice(i).verdict !== "confirmed") return null;
+  const seen = r.observations.filter((o) => o.value === i.published).sort((a, b) => a.date.localeCompare(b.date))[0];
+  if (!seen || Date.parse(c.checkedAt.slice(0, 10)) - Date.parse(seen.date) < 60 * 86400000) return null;
+  return { label: i.label, price: i.published, first: seen.date, ...(seen.url ? { firstUrl: seen.url } : {}), last: c.checkedAt.slice(0, 10), lastUrl: c.url };
+}

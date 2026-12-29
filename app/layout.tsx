@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: "TubeBenderReviews", template: "%s | TBR" },
   description:
-    "Expert reviews and transparent scoring to help you choose the perfect tube bender.",
+    "Tube benders compared on makers' published specs and real setup prices, with every score and source shown.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="container mx-auto px-4 py-3 text-xs text-muted-foreground flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
                 <p>
                   Disclosure: TubeBenderReviews is published by{" "}
-                  <span className="font-medium">Joseph Gambino</span>, founder of Rogue Fabrication.
+                  <span className="font-medium">Joseph Gambino</span>, who owns RogueFab. RogueFab makes some of the tube benders scored here.
                 </p>
                 <p>
                   Learn more on the{" "}

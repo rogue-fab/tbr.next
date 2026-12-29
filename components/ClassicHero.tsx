@@ -69,7 +69,7 @@ export default function ClassicHero({ modelCount }: { modelCount: number }) {
             </div>
             <div className="inline-flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 text-orange-400" />
-              <span>Unbiased Reviews</span>
+              <span>Published Rules</span>
             </div>
             <div className="inline-flex items-center gap-2">
               <Tag className="h-4 w-4 text-orange-400" />
