@@ -10,5 +10,9 @@ export const metadata = {
 };
 
 export default function AltPage() {
-  return <HomePage hero={({ models }) => <HomeHero models={models} />} />;
+  return (
+    <div className="[--cta-hover:var(--hb-bar)] [--cta-link:var(--hb-cta-link)] [--cta:var(--hb-cta)] dark:[--cta-hover:#0f5f78]">
+      <HomePage hero={({ models }) => <HomeHero models={models} />} />
+    </div>
+  );
 }

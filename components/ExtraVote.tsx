@@ -40,7 +40,7 @@ export default function ExtraVote({ item }: { item: string }) {
   };
 
   return (
-    <section id="vote" className="mt-10 rounded-lg border-2 border-orange-500 p-5">
+    <section id="vote" className="mt-10 rounded-lg border-2 border-[color:var(--hb-bar)] p-5">
       <h2 className="text-xl font-semibold">{mine ? "Thanks for voting" : "Did you like this?"}</h2>
       <p className="mt-1 text-sm">{mine ? "Here's what everyone said:" : "If enough people do, we'll hide more of them. Vote to see the results."}</p>
       <div className="mt-4" aria-live="polite">
@@ -48,7 +48,7 @@ export default function ExtraVote({ item }: { item: string }) {
         {!votes && !mine && (
           <div className="flex flex-wrap gap-2">
             {VOTES.map((o) => (
-              <button key={o.id} type="button" disabled={busy} onClick={() => send(o.id)} className="min-h-[44px] rounded-md border-2 border-current px-4 text-sm font-bold hover:border-orange-500 hover:bg-orange-500 hover:text-stone-900 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-orange-500 disabled:opacity-50">{o.label}</button>
+              <button key={o.id} type="button" disabled={busy} onClick={() => send(o.id)} className="min-h-[44px] rounded-md border-2 border-current px-4 text-sm font-bold hover:border-[color:var(--hb-btn)] hover:bg-[var(--hb-btn)] hover:text-[color:var(--hb-btn-ink)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-bar)] disabled:opacity-50">{o.label}</button>
             ))}
           </div>
         )}

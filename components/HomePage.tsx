@@ -129,7 +129,7 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               href="/scoring"
-              className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600 transition-colors"
+              className="inline-flex items-center justify-center rounded-lg bg-[var(--cta,#f97316)] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[var(--cta-hover,#ea580c)] transition-colors"
             >
               See the scoring methodology
             </Link>
@@ -165,7 +165,7 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
             See a spec that doesn&apos;t match a manufacturer&apos;s published data?
           </span>{" "}
           Manufacturers and shoppers alike are welcome to{" "}
-          <Link href="/about" className="font-medium text-orange-600 hover:underline">
+          <Link href="/about" className="font-medium text-[color:var(--cta-link,#ea580c)] hover:underline">
             submit a correction request
           </Link>
           . We cite{" "}

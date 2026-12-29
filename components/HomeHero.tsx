@@ -78,10 +78,10 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
     document.getElementById("compare-table")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   };
   const chip = (on: boolean) =>
-    `min-h-[44px] rounded-md border-2 border-stone-900 px-0 text-base sm:px-3.5 font-bold tabular-nums transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-stone-900 ${on ? "bg-stone-900 text-white" : "bg-transparent text-stone-900 hover:bg-stone-900/10"}`;
+    `min-h-[44px] rounded-md border-2 border-[color:var(--hb-edge)] px-0 text-base sm:px-3.5 font-bold tabular-nums transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)] ${on ? "bg-[var(--hb-btn)] text-[color:var(--hb-btn-ink)]" : "bg-transparent text-[color:var(--hb-ink)] hover:bg-[var(--hb-panel)]"}`;
 
   return (
-    <section className="relative -mt-8 overflow-hidden bg-orange-500 text-stone-900" style={{ marginInline: "calc(50% - 50vw)" }}>
+    <section className="relative -mt-8 overflow-hidden bg-[var(--hb-bg)] text-[color:var(--hb-ink)]" style={{ marginInline: "calc(50% - 50vw)" }}>
       <div className="mx-auto grid max-w-6xl items-center gap-x-10 px-6 pb-8 pt-8 lg:grid-cols-[1.02fr_1fr] lg:pb-10 lg:pt-10">
         <div>
           <h1 className={`${display.className} text-[3.4rem] leading-[0.9] sm:text-7xl lg:text-[5.6rem]`}>
@@ -113,7 +113,7 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
           <BendingTube od={od} pull={pull} spring={spring} live={live} onPull={bend} onRelease={release} />
           <label className="-mt-2 flex items-center gap-3 text-sm font-bold lg:-mt-4">
             Bend angle
-            <input type="range" min={0} max={MAX_PULL} step={1} value={Math.round(pull)} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`Pulled to ${Math.round(pull)} degrees, springs back to ${finished(pull)}`} className="h-11 flex-1 accent-stone-900" />
+            <input type="range" min={0} max={MAX_PULL} step={1} value={Math.round(pull)} onChange={(e) => slide(Number(e.target.value))} aria-valuetext={`Pulled to ${Math.round(pull)} degrees, springs back to ${finished(pull)}`} className="h-11 flex-1 accent-[color:var(--hb-btn)]" />
             <span data-angle="" className={`${display.className} w-20 text-right text-4xl tabular-nums`}>{shown}°</span>
           </label>
           <p className="text-sm font-medium">Tube springs back when you let go. We used {Math.round(SPRING_ANGLE * 100)}% here, but it varies with the tube and radius.</p>
@@ -126,7 +126,7 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
               {best.length > 1 && <span className="font-medium"> Best from each maker:</span>}
             </p>
             {total > 0 && (
-              <button type="button" onClick={seeAll} className="min-h-[44px] rounded-md bg-stone-900 px-5 text-base font-bold text-white hover:bg-stone-700 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-stone-900">
+              <button type="button" onClick={seeAll} className="min-h-[44px] rounded-md bg-[var(--hb-btn)] px-5 text-base font-bold text-[color:var(--hb-btn-ink)] hover:bg-[var(--hb-btn-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)]">
                 {total === 1 ? "See it in the table" : `Compare all ${total}`}
               </button>
             )}
@@ -134,14 +134,14 @@ export default function HomeHero({ models }: { models: HeroModel[] }) {
           <ul className="mt-3 grid min-h-[76px] gap-2 sm:grid-cols-3">
             {best.map((m) => (
               <li key={m.slug}>
-                <Link href={`/reviews/${m.slug}`} className="flex h-full items-center gap-3 rounded-md bg-white px-4 py-3 text-stone-900 hover:bg-orange-50 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-stone-900">
+                <Link href={`/reviews/${m.slug}`} className="flex h-full items-center gap-3 rounded-md bg-[var(--hb-panel)] px-4 py-3 text-[color:var(--hb-ink)] hover:bg-[var(--hb-panel-hover)] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)]">
                   <span className="min-w-[2.75rem] text-center">
-                    <span className="block text-xs font-bold text-stone-600">Score</span>
+                    <span className="block text-xs font-bold text-[color:var(--hb-sub)]">Score</span>
                     <span className={`${display.className} block text-5xl leading-none tabular-nums`}>{m.score}</span>
                   </span>
                   <span className="min-w-0">
                     <span className="block font-bold leading-tight">{m.name}</span>
-                    <span className="block text-sm text-stone-600">{m.price != null ? `from ${usd(m.price)}, ready to bend` : "no price published"}</span>
+                    <span className="block text-sm text-[color:var(--hb-sub)]">{m.price != null ? `from ${usd(m.price)}, ready to bend` : "no price published"}</span>
                   </span>
                 </Link>
               </li>
