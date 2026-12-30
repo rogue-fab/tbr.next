@@ -1,6 +1,6 @@
 'use client';
 
-import { display } from "../lib/displayFont";
+import type { EarnedLabel } from "../lib/labels";
 import { displayImage } from "../lib/productImages";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -33,6 +33,8 @@ export type LandingCompareRow = {
   docMissing?: string[];
   /** Largest bend the maker publishes, in degrees. null = no single number. */
   bendAngle?: number | null;
+  /** What it's best at, from lib/labels.ts. */
+  labels?: EarnedLabel[];
   /** Optional product image; falls back if missing */
   image?: string | null;
 };
@@ -312,12 +314,23 @@ function ScoreCircle({
   );
 }
 
-/** Place by score, in the same lettering as the scores. First place gets the yellow. */
+/** Place by score. Quiet on purpose; first place gets a yellow underline. */
 function RankNumber({ rank }: { rank: number }) {
   return (
-    <span data-rank={rank} className={`${display.className} grid h-10 w-9 place-items-center rounded-sm pb-px text-4xl leading-none tabular-nums ${rank === 1 ? "bg-[var(--hb-accent)] text-[#0f2530]" : rank <= 3 ? "text-gray-900 dark:text-gray-100" : "text-gray-500 dark:text-gray-400"}`}>
+    <span data-rank={rank} className={`inline-block w-6 shrink-0 pt-0.5 text-center text-sm font-semibold tabular-nums ${rank === 1 ? "text-gray-900 underline decoration-[#ffcf33] decoration-[3px] underline-offset-4 dark:text-gray-100" : "text-gray-600 dark:text-gray-300"}`}>
       <span className="sr-only">Rank </span>{rank}
     </span>
+  );
+}
+
+/** What this bender is best at. Links to the list it tops. */
+function Labels({ items }: { items?: EarnedLabel[] }) {
+  if (!items?.length) return null;
+  const box = "rounded bg-[var(--hb-bg)] px-1.5 py-0.5 text-xs font-semibold text-[color:var(--hb-ink)]";
+  return (
+    <ul data-labels="" className="mt-1 flex flex-wrap gap-1">
+      {items.map((l) => <li key={l.text} className="flex">{l.href ? <Link href={l.href} className={`${box} hover:underline`}>{l.text}</Link> : <span className={box}>{l.text}</span>}</li>)}
+    </ul>
   );
 }
 
@@ -490,6 +503,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
               <Link href={`/reviews/${row.slug}`} className="inline-block py-0.5 font-semibold leading-snug text-gray-900 underline-offset-2 hover:underline dark:text-gray-100">{row.name}</Link>
               <p className="text-sm tabular-nums text-gray-900 dark:text-gray-100">{formatPriceRange(row.priceMin, row.priceMax)}</p>
               <p className="text-sm text-gray-600 dark:text-gray-300">Up to {formatOd(row.maxCapacity)} tube{powerWords(row.powerType) && `, ${powerWords(row.powerType)}`}</p>
+              <Labels items={row.labels} />
             </div>
             <Link href={`/reviews/${row.slug}#score`} aria-label={`${row.name}: ${row.score ?? "no"} points out of ${TOTAL_POINTS}. See the point details`} className="min-w-[3.5rem] shrink-0 text-right text-gray-900 dark:text-gray-100">
               <span className="block text-2xl font-bold leading-none tabular-nums">{row.score ?? "—"}<span className="text-xs font-medium text-gray-600 dark:text-gray-300">/{TOTAL_POINTS}</span></span>
@@ -555,6 +569,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                         >
                           {row.name}
                         </Link>
+                        <Labels items={row.labels} />
                         {/* Only when it adds something the name doesn't already say. */}
                         {[row.brand, row.model].filter(Boolean).join(" ") !== row.name && (row.brand || row.model) && (
                           <div className="text-xs text-gray-500 dark:text-gray-400">
