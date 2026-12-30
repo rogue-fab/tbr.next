@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import React from "react";
 import Link from "next/link";
 import ScoreRules from "../../components/ScoreRules";
@@ -7,15 +7,14 @@ import { SCORING_RULES } from "../../lib/scoringRules";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
 
-export const dynamic = "force-dynamic";
+// Built ahead of time, then refreshed hourly or as soon as something is published.
+export const revalidate = 3600;
 
-const DESCRIPTION = "How we score tube benders: 14 categories, 100 points, with the full points table for each one.";
-
-export const metadata: Metadata = {
-  title: "How We Score Tube Benders",
-  description: DESCRIPTION,
-  openGraph: { title: "How We Score Tube Benders", description: DESCRIPTION },
-};
+export const metadata = pageMeta({
+  title: "How We Score Tube Benders: the Full Points Tables",
+  description: "14 categories, 100 points, and the full points table for each one. The same tables apply to every brand.",
+  path: "/scoring",
+});
 
 function toNum(v: unknown): number | null {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^0-9.+-]/g, ""));
@@ -62,7 +61,7 @@ export default async function ScoringPage() {
           <p className={BODY}>
             Each review marks the rows that bender earned and links to our sources. See the{" "}
             <Link href="/reviews" className="underline">reviews</Link>, <Link href="/pricing" className="underline">how we handle prices</Link>, or
-            the <Link href="/scoring/changelog" className="underline">list of rule changes</Link>.
+            the <Link href="/scoring/changelog" className="underline">list of rule changes</Link>. New to bending? Start with <Link href="/springback" className="underline">springback and radial spring</Link>.
           </p>
         </header>
 

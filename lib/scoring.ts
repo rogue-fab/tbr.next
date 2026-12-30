@@ -60,8 +60,8 @@ function toNumberOrNull(v: unknown): number | null {
   if (typeof v === "string") {
     const s = v.trim();
     if (!s) return null;
-    // Extract leading numeric token if present ("5 – ..." => 5)
-    const m = s.match(/^(-?\d+(\.\d+)?)/);
+    // Extract leading numeric token if present ("5 – ..." => 5, ".134\"" => 0.134)
+    const m = s.match(/^(-?(?:\d+(?:\.\d+)?|\.\d+))/);
     const n = Number(m ? m[1] : s);
     return Number.isFinite(n) ? n : null;
   }

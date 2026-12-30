@@ -14,7 +14,7 @@ const SITE_URL =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: "TubeBenderReviews", template: "%s | TBR" },
+  title: { default: "TubeBenderReviews", template: "%s | TubeBenderReviews" },
   description:
     "Tube benders compared on makers' published specs and real setup prices, with every score and source shown.",
 };

@@ -1,4 +1,1 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="32" height="32" rx="6" fill="#1e293b"/>
-  <text x="16" y="22" font-family="system-ui, -apple-system, sans-serif" font-size="12" font-weight="bold" text-anchor="middle" fill="white">TBR</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d6e88"/><stop offset="1" stop-color="#0a2c39"/></linearGradient><clipPath id="c"><rect width="96" height="96" rx="21"/></clipPath></defs><g clip-path="url(#c)"><rect width="96" height="96" fill="url(#b)"/><circle cx="34" cy="63" r="20" fill="#ffcf33"/><circle cx="34" cy="63" r="6.5" fill="#0a2c39"/><path d="M-12 30 H34 A33 33 0 0 1 67 63 V108" fill="none" stroke="#06202a" stroke-width="30"/><path d="M-12 30 H34 A33 33 0 0 1 67 63 V108" fill="none" stroke="#8fa7b2" stroke-width="23"/><path d="M-12 30 H34 A33 33 0 0 1 67 63 V108" fill="none" stroke="#d3dfe4" stroke-width="17"/><path d="M-12 30 H34 A33 33 0 0 1 67 63 V108" fill="none" stroke="#ffffff" stroke-width="7"/></g></svg>

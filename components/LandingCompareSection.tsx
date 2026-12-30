@@ -1,6 +1,6 @@
 'use client';
 
-import { display } from "../lib/displayFont";
+import type { EarnedLabel } from "../lib/labels";
 import { displayImage } from "../lib/productImages";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -33,6 +33,8 @@ export type LandingCompareRow = {
   docMissing?: string[];
   /** Largest bend the maker publishes, in degrees. null = no single number. */
   bendAngle?: number | null;
+  /** What it's best at, from lib/labels.ts. */
+  labels?: EarnedLabel[];
   /** Optional product image; falls back if missing */
   image?: string | null;
 };
@@ -62,6 +64,12 @@ function formatPriceRange(min: number | null, max: number | null): string {
 function powerOptions(powerType?: string | null): { manual: boolean; hydraulic: boolean } {
   const s = (powerType ?? "").toLowerCase();
   return { manual: s.includes("manual"), hydraulic: /hydraulic|air|electric/.test(s) };
+}
+
+/** "manual or hydraulic", for the phone list. */
+function powerWords(powerType?: string | null): string {
+  const o = powerOptions(powerType);
+  return [o.manual && "manual", o.hydraulic && "hydraulic"].filter(Boolean).join(" or ");
 }
 
 function formatOd(raw?: string | null): string {
@@ -240,11 +248,11 @@ function ScoreCircle({
   const dash = circumference * ratio;
 
   // 0–59 = red, 60–79 = yellow, 80–100 = green
-  let color = "#9ca3af"; // neutral gray fallback
+  let color = "text-gray-500 dark:text-gray-400"; // no score
   if (clamped != null) {
-    if (clamped >= 80) color = "#22c55e";        // green
-    else if (clamped >= 60) color = "#f59e0b";   // yellow
-    else color = "#ef4444";                      // red
+    if (clamped >= 80) color = "text-green-700 dark:text-green-400";
+    else if (clamped >= 60) color = "text-amber-700 dark:text-amber-400";
+    else color = "text-red-700 dark:text-red-400";
   }
 
   return (
@@ -252,7 +260,7 @@ function ScoreCircle({
       <div className="relative h-14 w-14">
         <svg
           viewBox="0 0 52 52"
-          className="h-14 w-14"
+          className={`h-14 w-14 ${color}`}
           aria-hidden="true"
         >
           <circle
@@ -267,7 +275,7 @@ function ScoreCircle({
             cx="26"
             cy="26"
             r={radius}
-            stroke={color}
+            stroke="currentColor"
             strokeWidth="4"
             fill="none"
             strokeDasharray={circumference}
@@ -278,7 +286,7 @@ function ScoreCircle({
 
         {/* Centered score text */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center leading-tight">
-          <span className="text-xs font-semibold" style={{ color }}>
+          <span className={`text-xs font-semibold ${color}`}>
             {clamped != null ? clamped : "—"}
           </span>
           <span className="text-[0.6rem] text-gray-500 dark:text-gray-400">/ {TOTAL_POINTS}</span>
@@ -288,7 +296,7 @@ function ScoreCircle({
       {/* Link to review page with score flag for future auto-expand */}
       <Link
         href={href}
-        className="text-[0.7rem] font-medium text-blue-600 underline hover:text-blue-700"
+        className="text-[0.7rem] font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200"
       >
         Pt. details
       </Link>
@@ -306,12 +314,23 @@ function ScoreCircle({
   );
 }
 
-/** Place by score, in the same lettering as the scores. First place gets the yellow. */
+/** Place by score. Quiet on purpose; first place gets a yellow underline. */
 function RankNumber({ rank }: { rank: number }) {
   return (
-    <span data-rank={rank} className={`${display.className} grid h-10 w-9 place-items-center rounded-sm pb-px text-4xl leading-none tabular-nums ${rank === 1 ? "bg-[var(--hb-accent)] text-[#0f2530]" : rank <= 3 ? "text-gray-900 dark:text-gray-100" : "text-gray-500 dark:text-gray-400"}`}>
+    <span data-rank={rank} className={`inline-block w-6 shrink-0 pt-0.5 text-center text-sm font-semibold tabular-nums ${rank === 1 ? "text-gray-900 underline decoration-[#ffcf33] decoration-[3px] underline-offset-4 dark:text-gray-100" : "text-gray-600 dark:text-gray-300"}`}>
       <span className="sr-only">Rank </span>{rank}
     </span>
+  );
+}
+
+/** What this bender is best at. Links to the list it tops. */
+function Labels({ items }: { items?: EarnedLabel[] }) {
+  if (!items?.length) return null;
+  const box = "rounded bg-[var(--hb-bg)] px-1.5 py-0.5 text-xs font-semibold text-[color:var(--hb-ink)]";
+  return (
+    <ul data-labels="" className="mt-1 flex flex-wrap gap-1">
+      {items.map((l) => <li key={l.text} className="flex">{l.href ? <Link href={l.href} className={`${box} hover:underline`}>{l.text}</Link> : <span className={box}>{l.text}</span>}</li>)}
+    </ul>
   );
 }
 
@@ -397,6 +416,9 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
     });
   }, [rows, minScore, power, origin, mandrelOnly, pick]);
 
+  // Place among all the benders, so filtering never makes a lower one look like first.
+  const rankOf = (row: LandingCompareRow) => 1 + rows.filter((r) => (r.score ?? -1) > (row.score ?? -1)).length;
+
   return (
     <section id="compare-table" className="mt-10 scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-4 shadow-sm backdrop-blur">
       <div className="mb-4 flex flex-col gap-4">
@@ -417,7 +439,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="hidden sm:inline-block text-[0.7rem] uppercase tracking-wide text-gray-400 dark:text-gray-300">
+          <span className="hidden sm:inline-block text-[0.7rem] uppercase tracking-wide text-gray-600 dark:text-gray-300">
             Filters
           </span>
           <div className="flex flex-wrap gap-2 text-xs">
@@ -471,7 +493,27 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Phones: the four things people look for, no side-scrolling. The full table starts at tablet width. */}
+      <ul data-phone-list="" className="divide-y divide-gray-200 dark:divide-gray-700 md:hidden">
+        {filtered.length === 0 && <li className="py-6 text-center text-sm">No models match the current filters. Try relaxing your filters.</li>}
+        {filtered.map((row) => (
+          <li key={row.id} className="flex items-start gap-3 py-3">
+            <RankNumber rank={rankOf(row)} />
+            <div className="min-w-0 flex-1">
+              <Link href={`/reviews/${row.slug}`} className="inline-block py-0.5 font-semibold leading-snug text-gray-900 underline-offset-2 hover:underline dark:text-gray-100">{row.name}</Link>
+              <p className="text-sm tabular-nums text-gray-900 dark:text-gray-100">{formatPriceRange(row.priceMin, row.priceMax)}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Up to {formatOd(row.maxCapacity)} tube{powerWords(row.powerType) && `, ${powerWords(row.powerType)}`}</p>
+              <Labels items={row.labels} />
+            </div>
+            <Link href={`/reviews/${row.slug}#score`} aria-label={`${row.name}: ${row.score ?? "no"} points out of ${TOTAL_POINTS}. See the point details`} className="min-w-[3.5rem] shrink-0 text-right text-gray-900 dark:text-gray-100">
+              <span className="block text-2xl font-bold leading-none tabular-nums">{row.score ?? "—"}<span className="text-xs font-medium text-gray-600 dark:text-gray-300">/{TOTAL_POINTS}</span></span>
+              <span className="mt-1 inline-block py-1 text-xs underline">Pt. details</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-[820px] w-full text-sm">
           <thead>
             <tr className="bg-gray-50 dark:bg-gray-800 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-200">
@@ -498,8 +540,6 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
               </tr>
             )}
             {filtered.map((row, index) => {
-              // Place among all the benders, so filtering never makes a lower one look like first.
-              const rank = 1 + rows.filter((r) => (r.score ?? -1) > (row.score ?? -1)).length;
               const imgSrc = displayImage(row.image, 480);
               return (
                 <tr
@@ -511,7 +551,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   <td className="px-3 py-3 align-middle">
                     <div className="flex items-center gap-3">
                       <div className="hidden sm:block">
-                        <RankNumber rank={rank} />
+                        <RankNumber rank={rankOf(row)} />
                       </div>
                       <div className="h-14 w-20 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 flex-shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -529,6 +569,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                         >
                           {row.name}
                         </Link>
+                        <Labels items={row.labels} />
                         {/* Only when it adds something the name doesn't already say. */}
                         {[row.brand, row.model].filter(Boolean).join(" ") !== row.name && (row.brand || row.model) && (
                           <div className="text-xs text-gray-500 dark:text-gray-400">
@@ -541,7 +582,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   <td className="px-3 py-3 align-middle">
                     <ScoreCircle
                       score={row.score}
-                      href={`/reviews/${row.slug}?score=details`}
+                      href={`/reviews/${row.slug}#score`}
                       docCeiling={row.docCeiling}
                       docMissing={row.docMissing}
                     />

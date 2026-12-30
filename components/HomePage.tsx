@@ -9,6 +9,10 @@ import { titleOf, slugForProduct } from "../lib/ids";
 import LandingCompareSection, { type LandingCompareRow } from "./LandingCompareSection";
 import type { HeroModel } from "../lib/heroPick";
 import JsonLd from "./JsonLd";
+import MoreComparisons from "./facts/MoreComparisons";
+import { livePairs } from "../lib/headToHead";
+import { earnedLabels } from "../lib/labels";
+import { getModelFacts } from "../lib/modelFacts";
 import { faqJsonLd } from "../lib/jsonld";
 
 const HOME_FAQ = [
@@ -45,6 +49,9 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
   const allProducts = await getAllTubeBendersWithOverlay();
   const { visible: products, thresholdMet } = selectPublicModels(allProducts);
 
+  const facts = await getModelFacts();
+  const labels = earnedLabels(facts);
+
   const compareRows: LandingCompareRow[] = products.map((p) => {
     const scored = getProductScore(p as any);
     const score = scored.total;
@@ -79,6 +86,7 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
       sBend,
       docCeiling,
       docMissing,
+      labels: labels[p.id],
       image: (p as any).image ?? null,
     };
   });
@@ -110,6 +118,10 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
           modelsCompared={compareRows.length}
           previewMode={!thresholdMet}
         />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-14">
+        <MoreComparisons pairs={livePairs(facts)} />
       </section>
 
       {/* Transparency band — the differentiator, front and center */}

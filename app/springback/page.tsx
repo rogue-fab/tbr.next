@@ -1,14 +1,15 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 import ExtraVote from "../../components/ExtraVote";
 import SpringDemos from "../../components/SpringDemos";
 
-// A hidden extra: reached from the gap in the bending animation. Not in the menu, sitemap or search results.
-export const metadata: Metadata = {
-  title: "Springback and Radial Spring | TubeBenderReviews",
-  description: "Why a bent tube relaxes, what radial spring is, and what each tube bender maker says about it.",
-  robots: { index: false, follow: true },
-};
+// Also a hidden extra: the gap in the bending animation links to #found, which shows the badge.
+export const metadata = pageMeta({
+  title: "Springback and Radial Spring",
+  description:
+    "Why a bent tube relaxes, what radial spring is, and what each tube bender maker says about it.",
+  path: "/springback",
+});
 
 const H2 = "mt-10 text-2xl font-semibold";
 const P = "mt-3 leading-relaxed";
@@ -29,10 +30,10 @@ const MAKERS: Maker[] = [
 export default function SpringbackPage() {
   return (
     <main className="container mx-auto max-w-3xl px-4 py-10">
-      <p className="inline-block rounded-md bg-[var(--hb-accent)] px-3 py-1.5 text-sm font-bold text-[#0f2530]">You found a hidden extra.</p>
+      <p id="found" className="hidden scroll-mt-20 rounded-md bg-[var(--hb-accent)] px-3 py-1.5 text-sm font-bold text-[#0f2530] target:inline-block">You found a hidden extra.</p>
       <h1 className="mt-4 text-4xl font-bold leading-tight">Why a bent tube won&apos;t stay put</h1>
       <p className="mt-4 text-lg leading-relaxed">
-        Bend a tube to 90°, let go, and you don&apos;t have 90° any more. Two things happened. The angle opened a few degrees: that&apos;s <strong>springback</strong>. The curve also got a little bigger: that&apos;s <strong>radial spring</strong>, and it made the gap you just found.
+        Bend a tube to 90°, let go, and you don&apos;t have 90° any more. Two things happened. The angle opened a few degrees: that&apos;s <strong>springback</strong>. The curve also got a little bigger: that&apos;s <strong>radial spring</strong>, and it leaves a gap between the tube and the die.
       </p>
       <SpringDemos />
 
@@ -66,7 +67,7 @@ export default function SpringbackPage() {
       <p className={P}>One related thing does count: a maker earns 1 point out of 100 for publishing an overbend number or steps to measure springback. See <Link href="/scoring" className={A}>how scoring works</Link>.</p>
 
       <h2 className={H2}>There&apos;s more where this came from</h2>
-      <p className={P}>We like hiding small, nerdy details like this around the site, and you just found the first one. We&apos;ll add more if people enjoy them.</p>
+      <p className={P}>We like hiding small, nerdy details around the site. This page is one of them: on the <Link href="/" className={A}>home page</Link>, bend the tube, let go, and look for the gap at the die. We&apos;ll add more if people enjoy them.</p>
 
       <ExtraVote item="springback" />
       <p className="mt-8"><Link href="/" className={A}>Back to the benders</Link></p>

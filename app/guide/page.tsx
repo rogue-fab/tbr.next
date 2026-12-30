@@ -4,6 +4,7 @@ import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
 import { getProductScore } from "../../lib/scoring";
 import { computeSystemPrice } from "../../lib/systemPrice";
+import { pageMeta } from "../../lib/pageMeta";
 import { titleOf, slugForProduct } from "../../lib/ids";
 
 // Live data (same public set and scores as the homepage and reviews).
@@ -24,6 +25,12 @@ function toList(raw: unknown): string[] {
 /** /guide — the finder (real published models) plus the written buyer's guide. */
 // Cached (ISR). Admin publish refreshes it immediately.
 export const revalidate = 3600;
+
+export const metadata = pageMeta({
+  title: "Tube Bender Finder and Buyer's Guide",
+  description: "Answer a few questions about your tube, metal, power and budget to see which benders fit. Then read what matters before you buy.",
+  path: "/guide",
+});
 
 export default async function GuidePage() {
   const all = await getAllTubeBendersWithOverlay();

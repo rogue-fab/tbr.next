@@ -1,4 +1,5 @@
 // lib/rateLimit.ts
+import { clientIp } from "./clientAddress";
 import { NextRequest } from "next/server";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
@@ -17,13 +18,7 @@ function isVercelPreview(): boolean {
 }
 
 export function getClientIp(request: NextRequest): string {
-  // Prefer Vercel's trusted client IP. Only fall back to the client-supplied
-  // X-Forwarded-For header when request.ip is absent (e.g. local dev), because
-  // XFF can be spoofed to rotate the rate-limit/lockout key.
-  if (request.ip) return request.ip;
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) return xff.split(",")[0].trim();
-  return "0.0.0.0";
+  return clientIp(request.headers) || "0.0.0.0";
 }
 
 /**

@@ -4,10 +4,11 @@
 // Google show rich results and lets AI answer engines (ChatGPT, Perplexity,
 // Google AI Overviews) cite our scores and sources directly.
 //
-// Honesty note: we emit a single editorial `Review` authored by
-// TubeBenderReviews with our own 0–100 rating — NOT a faked aggregateRating of
+// Honesty note: we emit a single editorial `Review` by Joseph Gambino, who owns
+// RogueFab, with our own 0–100 rating — NOT a faked aggregateRating of
 // user reviews we don't have. That keeps it defensible and policy-clean.
 
+import { hasPhoto } from "./productImages";
 import { siteBase, absoluteUrl } from "./site";
 import { titleOf, slugForProduct } from "./ids";
 
@@ -41,7 +42,8 @@ export function reviewJsonLd(product: any, score: number | null, updated?: strin
   const base = siteBase();
   const title = titleOf(product);
   const url = `${base}/reviews/${slugForProduct(product)}`;
-  const img = absoluteUrl(product?.image);
+  // Only a real photo of this machine, never the placeholder.
+  const img = hasPhoto(slugForProduct(product)) ? absoluteUrl(product?.image) : undefined;
 
   const itemReviewed: Record<string, unknown> = {
     "@type": "Product",
@@ -57,7 +59,7 @@ export function reviewJsonLd(product: any, score: number | null, updated?: strin
     "@type": "Review",
     name: `${title} Review`,
     itemReviewed,
-    author: { "@type": "Organization", name: "TubeBenderReviews", url: base },
+    author: { "@type": "Person", name: "Joseph Gambino", jobTitle: "Mechanical engineer", url: `${base}/about`, worksFor: { "@type": "Organization", name: "Rogue Fabrication", url: "https://www.roguefab.com" } },
     publisher: { "@type": "Organization", name: "TubeBenderReviews" },
     url,
     ...(updated ? { dateModified: updated } : {}),
@@ -90,6 +92,16 @@ export function breadcrumbJsonLd(product: any) {
         item: `${base}/reviews/${slugForProduct(product)}`,
       },
     ],
+  };
+}
+
+/** Breadcrumb trail for pages that aren't reviews. Each step is [name, path]. */
+export function trailJsonLd(steps: [string, string][]) {
+  const base = siteBase();
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [["Home", ""] as [string, string], ...steps].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${base}${path}` })),
   };
 }
 

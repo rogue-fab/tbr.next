@@ -173,14 +173,14 @@ export default function BendingTube({ od, pull, spring, live, onPull, onRelease 
       {/* the gap itself: a mouse click goes to the page, a tap shows the link first */}
       {settled && (
         <g data-gap="" className="cursor-pointer" onPointerEnter={() => { wasShown.current = found; show(); }} onPointerLeave={fade}
-          onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback"); }}>
+          onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback#found"); }}>
           <path d={gapArc} fill="none" stroke="transparent" strokeWidth="30" pointerEvents="stroke" />
           {found && <path data-gap-shape="" d={gapShape()} fill="var(--hb-accent)" pointerEvents="none" />}
         </g>
       )}
     </svg>
     {settled && (
-      <Link href="/springback" prefetch={false} data-gap-link="" onPointerEnter={show} onPointerLeave={fade} onFocus={show} onBlur={fade}
+      <Link href="/springback#found" prefetch={false} data-gap-link="" onPointerEnter={show} onPointerLeave={fade} onFocus={show} onBlur={fade}
         className={`absolute flex min-h-[44px] w-max -translate-x-1/2 -translate-y-1/2 items-center rounded-md border-2 border-[color:var(--hb-out)] bg-[var(--hb-accent)] px-2 text-xs font-bold sm:px-3 sm:text-sm text-[#0f2530] transition-opacity focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)] ${found ? "opacity-100" : "pointer-events-none opacity-0"}`}
         style={{ left: `${(CX / 640) * 100}%`, top: `${(CY / 540) * 100}%` }}>
         What&apos;s this gap?

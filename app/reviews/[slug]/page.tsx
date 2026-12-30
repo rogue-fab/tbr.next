@@ -7,12 +7,16 @@ import { slugOf, titleOf, slugForProduct } from "../../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
 import { pointsLost } from "../../../lib/pointsLost";
 import ScoringAndSources from "../../../components/ScoringAndSources";
+import MoreComparisons from "../../../components/facts/MoreComparisons";
+import { livePairs } from "../../../lib/headToHead";
+import { publicHighlights } from "../../../lib/highlights";
+import { firstNumber, getModelFacts, inches } from "../../../lib/modelFacts";
 import JsonLd from "../../../components/JsonLd";
 import PriceHistory from "../../../components/PriceHistory";
 import PriceMathCard from "../../../components/PriceMathCard";
 import { getCheckedDiePrices, getFieldsBeingCorrected, getPublicPriceHistory } from "../../../lib/priceAuditRepo";
 import { reviewJsonLd, breadcrumbJsonLd } from "../../../lib/jsonld";
-import { siteBase } from "../../../lib/site";
+import { pageMeta } from "../../../lib/pageMeta";
 import { classifyOrigin, formatOriginLabel } from "../../../lib/originDisplay";
 import { computeSystemPrice } from "../../../lib/systemPrice";
 import type { Metadata } from "next";
@@ -25,8 +29,12 @@ async function isPublicModel(id: string): Promise<boolean> {
   return selectPublicModels(all).visible.some((p: any) => p.id === id);
 }
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Built ahead of time, then refreshed hourly or as soon as something is published.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return selectPublicModels((await getAllTubeBendersWithOverlay()) as any[]).visible.map((p) => ({ slug: slugForProduct(p) }));
+}
 
 const fallbackImg = "/images/products/placeholder.png";
 
@@ -126,7 +134,7 @@ function labelFor(k: keyof Product): string {
     // Explicitly disclosed as claimed by the manufacturer, not independently audited.
     country: "Country of manufacture (claimed)",
     usaClaim: "USA origin claim",
-    capacity: "Capacity",
+    capacity: "Largest round tube",
     max_od: "Max OD",
     maxWall: "Max Wall",
     weight: "Weight",
@@ -137,16 +145,15 @@ function labelFor(k: keyof Product): string {
 }
 
 type PageProps = {
-  params: { slug: string };
-  searchParams?: { [key: string]: string | string[] | undefined };
+  params: Promise<{ slug: string }>;
 };
 
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const slug = params.slug;
+  const { slug } = await params;
   const product = (await findTubeBenderWithOverlay(
     (b) =>
       slugOf(b.id) === slugOf(slug) ||
@@ -155,46 +162,29 @@ export async function generateMetadata({
   )) as Product | undefined;
 
   if (!product || !(await isPublicModel((product as any).id))) {
-    return { title: "Review not found | TubeBenderReviews", robots: { index: false } };
+    return { title: "Review not found", robots: { index: false } };
   }
 
   const title = titleOf(product as any);
   const { total } = getProductScore(product as any);
-  const base = siteBase();
-  const url = `${base}/reviews/${slugForProduct(product as any)}`;
-  const scored = typeof total === "number" ? ` — ${total}/100` : "";
-  const scoredPhrase = typeof total === "number" ? `Scored ${total}/100. ` : "";
-  const description = `${scoredPhrase}${title} review: full spec breakdown, transparent 100-point scoring, and cited sources — capacity, tooling cost, mandrel, S-bend, and value for money.`;
-  const rawImg = imagePathForSlug((product as any).slug ?? (product as any).id);
-  const image = /^https?:\/\//i.test(rawImg) ? rawImg : `${base}${rawImg}`;
-
-  return {
-    title: `${title} Review${scored}`,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      title: `${title} Review${scored}`,
-      description,
-      url,
-      images: [image],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} Review${scored}`,
-      description,
-      images: [image],
-    },
-  };
+  const canonical = slugForProduct(product as any);
+  return pageMeta({
+    title: `${title} Review${typeof total === "number" ? `: ${total}/100` : ""}`,
+    description: `${typeof total === "number" ? `${title} scores ${total} out of 100. ` : ""}See its specs, what a complete setup costs, where it loses points, and the source behind each number.`,
+    path: `/reviews/${canonical}`,
+    share: canonical,
+    type: "article",
+  });
 }
 
-export default async function ReviewPage({ params, searchParams }: PageProps) {
+export default async function ReviewPage({ params }: PageProps) {
+  const { slug } = await params;
   // Read from the merged catalog so admin overlay edits are reflected.
   const all = await getAllTubeBendersWithOverlay() as Product[];
   const lookup = buildLookup(all);
   const product =
-    lookup.get(slugOf(params.slug)) ??
-    (await findTubeBenderWithOverlay((b) => slugOf(b.id) === slugOf(params.slug) || slugOf(b.slug ?? "") === slugOf(params.slug)) as Product | undefined);
+    lookup.get(slugOf(slug)) ??
+    (await findTubeBenderWithOverlay((b) => slugOf(b.id) === slugOf(slug) || slugOf(b.slug ?? "") === slugOf(slug)) as Product | undefined);
 
   // Unknown slug, or a model that isn't published yet (incomplete/unverified data
   // would show an unfair partial score): real 404, not a soft "not found" page.
@@ -203,7 +193,6 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   }
 
   const title = titleOf(product);
-  const compareHref = `/compare?ids=${encodeURIComponent(product.id)}`;
   const img = displayImage(imagePathForSlug(product.slug ?? product.id), 1200);
  
 
@@ -212,17 +201,6 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const score = getProductScore(product);
   const lost = pointsLost(product).slice(0, 2);
 
-  // Allow the score breakdown panel to auto-open when navigated via
-  // .../reviews/[slug]?score=details (used by the "pt details" links).
-  const scoreParam = searchParams?.score;
-  const debugScore = searchParams?.debug === "1";
-  const scoreDetailsOpen =
-    typeof scoreParam === "string"
-      ? scoreParam === "details"
-      : Array.isArray(scoreParam)
-      ? scoreParam.includes("details")
-      : false;
-  
   // Parse review content fields
   const splitLines = (raw?: string | null): string[] =>
     String(raw ?? "")
@@ -240,14 +218,9 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const enabledAutoPros = auto.filter((item) => item.type === "pro" && item.enabled).map((item) => item.text);
   const enabledAutoCons = auto.filter((item) => item.type === "con" && item.enabled).map((item) => item.text);
 
-  // We still compute these for the UI decisions below, but the card itself always renders for uniformity.
-  const hasAutoProsOrCons = enabledAutoPros.length > 0 || enabledAutoCons.length > 0;
-
   // Merge: manual items take precedence, then enabled auto items
   const finalPros = prosArray.length > 0 ? prosArray : enabledAutoPros;
   const finalCons = consArray.length > 0 ? consArray : enabledAutoCons;
-
-  const hasProsOrCons = finalPros.length > 0 || finalCons.length > 0;
 
   const MATERIAL_KEYS = [
     "Mild steel",
@@ -264,15 +237,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     .map((s) => s.trim())
     .filter((s) => MATERIAL_KEYS.includes(s));
 
-  const highlightsRaw = Array.isArray(product.highlights)
-    ? product.highlights
-    : String(product.highlights ?? "")
-        .split(/[•\n]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-  // Two models still have a leftover "test data" entry saved in admin.
-  const highlightsArray = highlightsRaw.filter((h) => !/^test data$/i.test(String(h).trim()));
+  const highlightsArray = publicHighlights(product.highlights);
 
   // --- Pricing: same system totals the score uses (incl. the $200 imputed
   // stand and unicode-dash-safe parsing) — see lib/systemPrice.ts ------------
@@ -288,6 +253,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const pendingFields = await getFieldsBeingCorrected(product).catch(() => []);
   const history = await getPublicPriceHistory(product, pendingFields).catch(() => ({ changes: [], held: [] }));
   const updated = (await getPublishedDates().catch(() => ({} as Record<string, string>)))[product.id];
+
+  const comparisons = livePairs(await getModelFacts()).filter((x) => x.a.id === product.id || x.b.id === product.id);
 
   // Factual "quick take" for the top of the review — extractable by AI engines.
   const priceStr =
@@ -311,15 +278,14 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     .map((k) => {
       let value = product[k];
 
-      // Special handling for Capacity:
-      // - If admin has provided a maxCapacity value via the overlay,
-      //   treat that as the authoritative "Capacity" shown in the specs
-      //   card (this mirrors how the admin grid is currently being used).
+      // The size a maker lists dies for, never the looser "capacity" text.
       if (k === "capacity") {
-        const maxCap = product.maxCapacity;
-        if (maxCap !== undefined && maxCap !== null && String(maxCap).trim().length > 0) {
-          value = maxCap;
-        }
+        const od = firstNumber(product.maxCapacity);
+        value = od ? inches(od) : undefined;
+      }
+      if (k === "weight") {
+        const lb = firstNumber(value);
+        value = lb ? `${lb} lb` : undefined;
       }
 
       return [k, value] as const;
@@ -397,8 +363,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
             <section className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <h3 className="flex items-center gap-1 text-sm font-semibold text-emerald-700">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs">
+                    <h3 className="flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs">
                         ✔
                       </span>
                       Pros
@@ -407,7 +373,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                       <ul className="mt-2 space-y-1 text-sm text-gray-800 dark:text-gray-200">
                         {finalPros.map((line, idx) => (
                           <li key={idx} className="flex gap-2">
-                            <span className="mt-[3px] text-emerald-500">•</span>
+                            <span className="mt-[3px] text-emerald-700 dark:text-emerald-400">•</span>
                             <span>{line}</span>
                           </li>
                         ))}
@@ -419,8 +385,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                     )}
                   </div>
                   <div>
-                    <h3 className="flex items-center gap-1 text-sm font-semibold text-rose-700">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-xs">
+                    <h3 className="flex items-center gap-1 text-sm font-semibold text-rose-700 dark:text-rose-400">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs">
                         !
                       </span>
                       Cons
@@ -434,7 +400,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
                           return (
                             <li key={idx}>
                               <div className="flex gap-2">
-                                <span className="mt-[3px] text-rose-500">•</span>
+                                <span className="mt-[3px] text-rose-700 dark:text-rose-400">•</span>
                                 <span>{line}</span>
                               </div>
                               {source && (
@@ -664,7 +630,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
             <div className="text-xs text-gray-600 dark:text-gray-400">
               <Link
                 href="/scoring"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200 hover:underline"
               >
                 <span>How scores are calculated</span>
                 <span aria-hidden="true">↗</span>
@@ -683,31 +649,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
         {product && <ScoringAndSources score={score} product={product as any} />}
       </div>
 
-      {debugScore && score?.breakdown?.length ? (
-        <section className="mt-8">
-          <details className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm">
-            <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Debug scoring (no devtools)
-            </summary>
-            <div className="mt-3 space-y-3">
-              <div className="text-xs text-gray-500 dark:text-gray-400">
-                Add <code className="rounded bg-gray-100 dark:bg-gray-800 px-1 py-0.5">?debug=1</code> to toggle this panel.
-              </div>
-              <pre className="max-h-[520px] overflow-auto rounded bg-gray-50 dark:bg-gray-900 p-3 text-[12px] leading-snug text-gray-900 dark:text-gray-100">
-{JSON.stringify(
-  {
-    total: score.total,
-    source: score.source,
-    breakdown: score.breakdown,
-  },
-  null,
-  2,
-)}
-              </pre>
-            </div>
-          </details>
-        </section>
-      ) : null}
+      <div className="mt-2 mb-8"><MoreComparisons pairs={comparisons} jobs={false} /></div>
 
       <div className="mx-auto max-w-6xl px-6 mt-6 text-sm text-muted-foreground">
         <Link className="underline" href="/reviews">Back to all reviews</Link>

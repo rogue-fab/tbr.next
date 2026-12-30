@@ -80,10 +80,10 @@ function citationsForCategory(
 function badgeClass(points: number, max: number): string {
   if (!max) return "bg-gray-300 text-gray-800";
   const r = points / max;
-  if (r >= 0.8) return "bg-emerald-500 text-white";
+  if (r >= 0.8) return "bg-emerald-700 text-white";
   if (r >= 0.6) return "bg-amber-400 text-gray-900";
-  if (r >= 0.4) return "bg-orange-400 text-white";
-  return "bg-red-500 text-white";
+  if (r >= 0.4) return "bg-orange-300 text-gray-900";
+  return "bg-red-700 text-white";
 }
 
 /** What a maker's own site says about instructions when no manual is online. Never changes points. */
@@ -104,7 +104,7 @@ export default function ScoringAndSources({ score, product }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm sm:p-4">
+    <section id="score" className="scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm sm:p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           How this score was earned
@@ -139,11 +139,11 @@ export default function ScoringAndSources({ score, product }: Props) {
                 </span>
                 <span className="flex items-center gap-2">
                   {cites.length > 0 ? (
-                    <span className="hidden text-[0.6rem] font-semibold uppercase tracking-wide text-emerald-600 sm:inline dark:text-emerald-400">
+                    <span className="hidden text-[0.6rem] font-semibold uppercase tracking-wide text-emerald-700 sm:inline dark:text-emerald-400">
                       {cites.length} source{cites.length === 1 ? "" : "s"}
                     </span>
                   ) : (
-                    <span className="hidden text-[0.6rem] uppercase tracking-wide text-gray-400 sm:inline dark:text-gray-500">
+                    <span className="hidden text-[0.6rem] uppercase tracking-wide text-gray-600 sm:inline dark:text-gray-400">
                       no source yet
                     </span>
                   )}
@@ -178,7 +178,7 @@ export default function ScoringAndSources({ score, product }: Props) {
                 <div>
                   <div className="font-semibold text-gray-700 dark:text-gray-300">Sources</div>
                   {cites.length === 0 ? (
-                    <p className="text-gray-400 dark:text-gray-500">No source recorded for this category yet.</p>
+                    <p className="text-gray-600 dark:text-gray-400">No source recorded for this category yet.</p>
                   ) : (
                     <ul className="mt-1 space-y-1.5">
                       {cites.map((c) => (
@@ -206,7 +206,7 @@ export default function ScoringAndSources({ score, product }: Props) {
                               )}
                             </div>
                           )}
-                          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[0.65rem] text-gray-400 dark:text-gray-500">
+                          <div className="mt-0.5 flex flex-wrap gap-x-3 text-[0.65rem] text-gray-600 dark:text-gray-400">
                             {c.accessed && <span>Accessed {c.accessed}</span>}
                             {c.by && <span>{c.by}</span>}
                             {c.notes && <span className="text-gray-500 dark:text-gray-400">{c.notes}</span>}

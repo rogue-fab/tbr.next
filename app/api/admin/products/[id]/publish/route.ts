@@ -18,13 +18,13 @@ import {
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   if (!isAuthorized(request)) {
     return unauthorized();
   }
 
-  const productId = params?.id;
+  const productId = (await params).id;
   if (!productId) {
     return badRequest("Missing product id");
   }
@@ -84,13 +84,13 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   if (!isAuthorized(request)) {
     return unauthorized();
   }
 
-  const productId = params?.id;
+  const productId = (await params).id;
   if (!productId) {
     return badRequest("Missing product id");
   }
