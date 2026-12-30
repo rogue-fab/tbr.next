@@ -248,11 +248,11 @@ function ScoreCircle({
   const dash = circumference * ratio;
 
   // 0–59 = red, 60–79 = yellow, 80–100 = green
-  let color = "#9ca3af"; // neutral gray fallback
+  let color = "text-gray-500 dark:text-gray-400"; // no score
   if (clamped != null) {
-    if (clamped >= 80) color = "#22c55e";        // green
-    else if (clamped >= 60) color = "#f59e0b";   // yellow
-    else color = "#ef4444";                      // red
+    if (clamped >= 80) color = "text-green-700 dark:text-green-400";
+    else if (clamped >= 60) color = "text-amber-700 dark:text-amber-400";
+    else color = "text-red-700 dark:text-red-400";
   }
 
   return (
@@ -260,7 +260,7 @@ function ScoreCircle({
       <div className="relative h-14 w-14">
         <svg
           viewBox="0 0 52 52"
-          className="h-14 w-14"
+          className={`h-14 w-14 ${color}`}
           aria-hidden="true"
         >
           <circle
@@ -275,7 +275,7 @@ function ScoreCircle({
             cx="26"
             cy="26"
             r={radius}
-            stroke={color}
+            stroke="currentColor"
             strokeWidth="4"
             fill="none"
             strokeDasharray={circumference}
@@ -286,7 +286,7 @@ function ScoreCircle({
 
         {/* Centered score text */}
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center leading-tight">
-          <span className="text-xs font-semibold" style={{ color }}>
+          <span className={`text-xs font-semibold ${color}`}>
             {clamped != null ? clamped : "—"}
           </span>
           <span className="text-[0.6rem] text-gray-500 dark:text-gray-400">/ {TOTAL_POINTS}</span>
@@ -296,7 +296,7 @@ function ScoreCircle({
       {/* Link to review page with score flag for future auto-expand */}
       <Link
         href={href}
-        className="text-[0.7rem] font-medium text-blue-600 underline hover:text-blue-700"
+        className="text-[0.7rem] font-medium text-blue-700 underline hover:text-blue-800 dark:text-blue-300 dark:hover:text-blue-200"
       >
         Pt. details
       </Link>
@@ -439,7 +439,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
           )}
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <span className="hidden sm:inline-block text-[0.7rem] uppercase tracking-wide text-gray-400 dark:text-gray-300">
+          <span className="hidden sm:inline-block text-[0.7rem] uppercase tracking-wide text-gray-600 dark:text-gray-300">
             Filters
           </span>
           <div className="flex flex-wrap gap-2 text-xs">

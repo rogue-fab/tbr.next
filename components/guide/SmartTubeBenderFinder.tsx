@@ -320,7 +320,7 @@ export function SmartTubeBenderFinder({ models }: { models: FinderModel[] }) {
               />
               <div className="flex justify-between text-sm text-gray-500 dark:text-gray-400 mt-1">
                 <span>0.5&quot;</span>
-                <span className="font-semibold text-blue-600 text-base">{fmtOd(a.od)} OD</span>
+                <span className="font-semibold text-blue-700 dark:text-blue-300 text-base">{fmtOd(a.od)} OD</span>
                 <span>3&quot;</span>
               </div>
             </label>

@@ -122,7 +122,7 @@ export default function ContactForm() {
           {/* Name */}
           <div>
             <label htmlFor="name" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Your Name <span className="text-red-500">*</span>
+              Your Name <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="text"
@@ -137,7 +137,7 @@ export default function ContactForm() {
           {/* Email */}
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Email Address <span className="text-red-500">*</span>
+              Email Address <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="email"
@@ -152,7 +152,7 @@ export default function ContactForm() {
           {/* Message Type */}
           <div>
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-              Message Type <span className="text-red-500">*</span>
+              Message Type <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
               {(["Accuracy", "Fairness", "Manufacturer", "General"] as MessageType[]).map(
@@ -178,7 +178,7 @@ export default function ContactForm() {
           {/* Subject */}
           <div>
             <label htmlFor="subject" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Subject <span className="text-red-500">*</span>
+              Subject <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="text"
@@ -193,7 +193,7 @@ export default function ContactForm() {
           {/* Message */}
           <div>
             <label htmlFor="message" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Message <span className="text-red-500">*</span>
+              Message <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <textarea
               id="message"
@@ -212,7 +212,7 @@ export default function ContactForm() {
           {/* Security Verification */}
           <div>
             <label htmlFor="security" className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-              Security verification: what is 1 + 4? <span className="text-red-500">*</span>
+              Security verification: what is 1 + 4? <span className="text-red-700 dark:text-red-400">*</span>
             </label>
             <input
               type="text"

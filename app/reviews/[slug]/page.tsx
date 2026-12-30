@@ -369,8 +369,8 @@ export default async function ReviewPage({ params }: PageProps) {
             <section className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm">
                 <div className="grid gap-4 md:grid-cols-2">
                   <div>
-                    <h3 className="flex items-center gap-1 text-sm font-semibold text-emerald-700">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 border border-emerald-200 text-xs">
+                    <h3 className="flex items-center gap-1 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs">
                         ✔
                       </span>
                       Pros
@@ -379,7 +379,7 @@ export default async function ReviewPage({ params }: PageProps) {
                       <ul className="mt-2 space-y-1 text-sm text-gray-800 dark:text-gray-200">
                         {finalPros.map((line, idx) => (
                           <li key={idx} className="flex gap-2">
-                            <span className="mt-[3px] text-emerald-500">•</span>
+                            <span className="mt-[3px] text-emerald-700 dark:text-emerald-400">•</span>
                             <span>{line}</span>
                           </li>
                         ))}
@@ -391,8 +391,8 @@ export default async function ReviewPage({ params }: PageProps) {
                     )}
                   </div>
                   <div>
-                    <h3 className="flex items-center gap-1 text-sm font-semibold text-rose-700">
-                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-600 border border-rose-200 text-xs">
+                    <h3 className="flex items-center gap-1 text-sm font-semibold text-rose-700 dark:text-rose-400">
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-rose-50 text-rose-700 border border-rose-200 text-xs">
                         !
                       </span>
                       Cons
@@ -406,7 +406,7 @@ export default async function ReviewPage({ params }: PageProps) {
                           return (
                             <li key={idx}>
                               <div className="flex gap-2">
-                                <span className="mt-[3px] text-rose-500">•</span>
+                                <span className="mt-[3px] text-rose-700 dark:text-rose-400">•</span>
                                 <span>{line}</span>
                               </div>
                               {source && (
@@ -636,7 +636,7 @@ export default async function ReviewPage({ params }: PageProps) {
             <div className="text-xs text-gray-600 dark:text-gray-400">
               <Link
                 href="/scoring"
-                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200 hover:underline"
               >
                 <span>How scores are calculated</span>
                 <span aria-hidden="true">↗</span>

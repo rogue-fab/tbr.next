@@ -162,7 +162,7 @@ export default function BuyersGuide() {
         <div className="mt-4 flex flex-wrap justify-center gap-3">
           <Link
             href="/reviews"
-            className="inline-flex items-center justify-center rounded-lg bg-orange-500 px-5 py-2.5 text-sm font-semibold text-white hover:bg-orange-600"
+            className="inline-flex items-center justify-center rounded-lg bg-[var(--hb-btn)] px-5 py-2.5 text-sm font-semibold text-[color:var(--hb-btn-ink)] hover:bg-[var(--hb-btn-hover)]"
           >
             Compare the reviews
           </Link>
