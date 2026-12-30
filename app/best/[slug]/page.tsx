@@ -10,7 +10,6 @@ import { getModelFacts, usd } from "../../../lib/modelFacts";
 import { pageMeta } from "../../../lib/pageMeta";
 
 export const revalidate = 3600;
-export const dynamicParams = false;
 
 type Props = { params: Promise<{ slug: string }> };
 
