@@ -21,6 +21,17 @@ type Change = {
 const CHANGES: Change[] = [
   {
     date: "December 2026",
+    title: "We fixed a mistake that cost four benders points",
+    what: [
+      "Our scoring code read a wall thickness typed without a leading zero, such as .134\", as 0. It now reads it as 0.134\".",
+    ],
+    why:
+      "It was our mistake, not a missing spec. These makers published the number, and we didn't give them the points for it.",
+    effect:
+      "Four benders gained 2 points each: Pro-Tools 105HD (53→55), Pro-Tools 105 Hydraulic (48→50), Pro-Tools BRUTE (43→45) and Eastwood Hydraulic (29→31). No other score changed, including RogueFab's.",
+  },
+  {
+    date: "December 2026",
     title: "One written standard for prices",
     what: [
       "Only regular prices count. Sales, coupons, cart discounts, bundle discounts and clearance items never do. A sale that runs at every check for 90 days becomes the regular price.",
