@@ -162,9 +162,9 @@ export default function ContactForm() {
                     type="button"
                     onClick={() => setMessageType(type)}
                     className={[
-                      "rounded border px-3 py-2 text-xs font-medium transition",
+                      "min-h-[44px] rounded border px-3 py-2 text-sm font-medium transition",
                       messageType === type
-                        ? "border-gray-900 bg-gray-900 text-white"
+                        ? "border-[var(--hb-edge)] bg-[var(--hb-cta)] text-white"
                         : "border-gray-300 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-800",
                     ].join(" ")}
                   >
@@ -229,7 +229,7 @@ export default function ContactForm() {
             <button
               type="submit"
               disabled={status === "submitting"}
-              className="rounded-md bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="min-h-[52px] w-full rounded-md border-2 border-[var(--hb-edge)] bg-[var(--hb-cta)] px-6 text-base font-bold text-white hover:bg-[var(--hb-cta-hover)] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
             >
               {status === "submitting" ? "Sending…" : "Send Message"}
             </button>

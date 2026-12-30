@@ -1,3 +1,4 @@
+import { MANDREL_KITS } from "../../lib/mandrelKit";
 import { Suspense } from "react";
 import Link from "next/link";
 import CompareTable, { Table, type CompareRow } from "../../components/CompareTable";
@@ -45,7 +46,7 @@ export default async function ComparePage() {
       return {
         id: p.id, slug: slugForProduct(p), name: titleOf(p), score: scored.total ?? null,
         price: !min ? "—" : max && Math.round(max) !== Math.round(min) ? `${money(min)} – ${money(max)}` : money(min),
-        power: p.powerType ?? "—", od: formatOd(p.maxCapacity ?? p.max_od), mandrel: mandrelLabel(p.mandrel),
+        power: p.powerType ?? "—", od: formatOd(p.maxCapacity ?? p.max_od), mandrel: mandrelLabel(p.mandrel) + (MANDREL_KITS[p.id] ? ` (${MANDREL_KITS[p.id]!.short})` : ""),
         sBend: sBend >= 3 ? "True S-bend" : sBend >= 2 ? "Partial" : "Not documented",
       };
     })

@@ -21,9 +21,21 @@ type Change = {
 const CHANGES: Change[] = [
   {
     date: "December 2026",
+    title: "RogueFab M601 loses a point; mandrel kits spelled out",
+    what: [
+      "The M601 no longer gets credit for titanium. RogueFab's own page says that takes an upgrade to the M605.",
+      "We wrote down a rule we already used: a mandrel counts if it works with the maker's own bolt-on kit. This goes for every brand, and the review and home page say when a kit is needed.",
+    ],
+    why:
+      "The M601 was listed with mandrel bending as if it worked out of the box. It first needs about $80 to $90 of RogueFab's bolt-on parts.",
+    effect:
+      "M601 84→83. It keeps its 4 mandrel points under the kit rule; if kits didn't count, it would score 79. It's third either way. No other score changed.",
+  },
+  {
+    date: "December 2026",
     title: "We fixed a mistake that cost four benders points",
     what: [
-      "Our scoring code read a wall thickness typed without a leading zero, such as .134\", as 0. It now reads it as 0.134\".",
+      "Our scoring code read a wall thickness typed like .134\" (no leading zero, with an inch mark) as 0. It now reads it as 0.134\".",
     ],
     why:
       "It was our mistake, not a missing spec. These makers published the number, and we didn't give them the points for it.",

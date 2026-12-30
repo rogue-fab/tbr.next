@@ -11,6 +11,7 @@
 // the full justification + proof. Replaces the old duplicate score breakdowns
 // and the separate citation panel.
 
+import { MANDREL_KITS } from "../lib/mandrelKit";
 import { SCORING_CATEGORIES, TOTAL_POINTS, type ProductScore } from "../lib/scoring";
 import {
   CATEGORY_CITATION_FIELDS,
@@ -123,6 +124,7 @@ export default function ScoringAndSources({ score, product }: Props) {
           const pts = hit?.points ?? 0;
           const max = hit?.maxPoints ?? cat.maxPoints ?? 0;
           const cites = citationsForCategory(product, cat.key);
+          const kit = cat.key === "mandrelCompatibility" ? MANDREL_KITS[str(product.id)] : undefined;
           const offline =
             cat.key === "easeOfUseSetup" && !/^(yes|true|1)$/i.test(str(product.hasManual))
               ? OFFLINE_MANUAL.find((m) => m.id.test(str(product.id)))
@@ -165,6 +167,13 @@ export default function ScoringAndSources({ score, product }: Props) {
                     <p>
                       <span className="font-semibold text-gray-900 dark:text-gray-100">This bender: </span>
                       {hit.reasoning}
+                    </p>
+                  )}
+                  {kit && (
+                    <p>
+                      {kit.text}{" "}
+                      <a href={kit.kitUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline dark:text-blue-400">The kit</a>{" · "}
+                      <a href={kit.mandrelUrl} target="_blank" rel="noopener noreferrer nofollow" className="text-blue-600 underline dark:text-blue-400">The mandrel attachment</a>
                     </p>
                   )}
                   {offline && (

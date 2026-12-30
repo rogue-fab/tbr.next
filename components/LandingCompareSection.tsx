@@ -1,5 +1,6 @@
 'use client';
 
+import { MANDREL_KITS } from "../lib/mandrelKit";
 import type { EarnedLabel } from "../lib/labels";
 import { displayImage } from "../lib/productImages";
 import Link from "next/link";
@@ -601,6 +602,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   </td>
                   <td className="px-3 py-3 align-middle">
                     <MandrelPill value={row.mandrel} />
+                    {MANDREL_KITS[row.id] && <div className="mt-1 text-xs text-gray-600 dark:text-gray-400">{MANDREL_KITS[row.id]!.short}</div>}
                   </td>
                   <td className="px-3 py-3 align-middle">
                     <SBendPill value={row.sBend} />
