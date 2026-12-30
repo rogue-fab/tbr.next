@@ -29,8 +29,12 @@ async function isPublicModel(id: string): Promise<boolean> {
   return selectPublicModels(all).visible.some((p: any) => p.id === id);
 }
 
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Built ahead of time, then refreshed hourly or as soon as something is published.
+export const revalidate = 3600;
+
+export async function generateStaticParams() {
+  return selectPublicModels((await getAllTubeBendersWithOverlay()) as any[]).visible.map((p) => ({ slug: slugForProduct(p) }));
+}
 
 const fallbackImg = "/images/products/placeholder.png";
 
@@ -142,7 +146,6 @@ function labelFor(k: keyof Product): string {
 
 type PageProps = {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export async function generateMetadata({
@@ -174,9 +177,8 @@ export async function generateMetadata({
   });
 }
 
-export default async function ReviewPage({ params, searchParams }: PageProps) {
+export default async function ReviewPage({ params }: PageProps) {
   const { slug } = await params;
-  const query = await searchParams;
   // Read from the merged catalog so admin overlay edits are reflected.
   const all = await getAllTubeBendersWithOverlay() as Product[];
   const lookup = buildLookup(all);
@@ -200,17 +202,6 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const score = getProductScore(product);
   const lost = pointsLost(product).slice(0, 2);
 
-  // Allow the score breakdown panel to auto-open when navigated via
-  // .../reviews/[slug]?score=details (used by the "pt details" links).
-  const scoreParam = query.score;
-  const debugScore = query.debug === "1";
-  const scoreDetailsOpen =
-    typeof scoreParam === "string"
-      ? scoreParam === "details"
-      : Array.isArray(scoreParam)
-      ? scoreParam.includes("details")
-      : false;
-  
   // Parse review content fields
   const splitLines = (raw?: string | null): string[] =>
     String(raw ?? "")
@@ -663,32 +654,6 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
       <div className="mx-auto mt-6 max-w-6xl pb-10 sm:px-6">
         {product && <ScoringAndSources score={score} product={product as any} />}
       </div>
-
-      {debugScore && score?.breakdown?.length ? (
-        <section className="mt-8">
-          <details className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 shadow-sm">
-            <summary className="cursor-pointer select-none text-sm font-semibold text-gray-900 dark:text-gray-100">
-              Debug scoring (no devtools)
-            </summary>
-            <div className="mt-3 space-y-3">
-              <div className="text-xs text-gray-500 dark:text-gray-400">
-                Add <code className="rounded bg-gray-100 dark:bg-gray-800 px-1 py-0.5">?debug=1</code> to toggle this panel.
-              </div>
-              <pre className="max-h-[520px] overflow-auto rounded bg-gray-50 dark:bg-gray-900 p-3 text-[12px] leading-snug text-gray-900 dark:text-gray-100">
-{JSON.stringify(
-  {
-    total: score.total,
-    source: score.source,
-    breakdown: score.breakdown,
-  },
-  null,
-  2,
-)}
-              </pre>
-            </div>
-          </details>
-        </section>
-      ) : null}
 
       <div className="mt-2 mb-8"><MoreComparisons pairs={comparisons} jobs={false} /></div>
 

@@ -7,7 +7,8 @@ import { SCORING_RULES } from "../../lib/scoringRules";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
 
-export const dynamic = "force-dynamic";
+// Built ahead of time, then refreshed hourly or as soon as something is published.
+export const revalidate = 3600;
 
 export const metadata = pageMeta({
   title: "How We Score Tube Benders: the Full Points Tables",
