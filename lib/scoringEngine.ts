@@ -769,7 +769,7 @@ export function calculateTubeBenderScore(
     maxPoints: 3,
     reasoning:
       Number.isFinite(yearsNum) && yearsNum > 0
-        ? `The brand has been in business for ${yearsNum} years.`
+        ? yearsNum > 1800 ? `The brand has been in business since ${yearsNum}.` : `The brand has been in business for ${yearsNum} years.`
         : "The maker doesn't say how long it has been in business, so this scores 0.",
     earned: [["years-none", "years-1", "years-10", "years-25"][businessScore]],
   });

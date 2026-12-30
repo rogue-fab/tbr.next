@@ -9,7 +9,8 @@ import { pointsLost } from "../../../lib/pointsLost";
 import ScoringAndSources from "../../../components/ScoringAndSources";
 import MoreComparisons from "../../../components/facts/MoreComparisons";
 import { livePairs } from "../../../lib/headToHead";
-import { getModelFacts } from "../../../lib/modelFacts";
+import { publicHighlights } from "../../../lib/highlights";
+import { firstNumber, getModelFacts, inches } from "../../../lib/modelFacts";
 import JsonLd from "../../../components/JsonLd";
 import PriceHistory from "../../../components/PriceHistory";
 import PriceMathCard from "../../../components/PriceMathCard";
@@ -129,7 +130,7 @@ function labelFor(k: keyof Product): string {
     // Explicitly disclosed as claimed by the manufacturer, not independently audited.
     country: "Country of manufacture (claimed)",
     usaClaim: "USA origin claim",
-    capacity: "Capacity",
+    capacity: "Largest round tube",
     max_od: "Max OD",
     maxWall: "Max Wall",
     weight: "Weight",
@@ -251,15 +252,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     .map((s) => s.trim())
     .filter((s) => MATERIAL_KEYS.includes(s));
 
-  const highlightsRaw = Array.isArray(product.highlights)
-    ? product.highlights
-    : String(product.highlights ?? "")
-        .split(/[•\n]/)
-        .map((s) => s.trim())
-        .filter(Boolean);
-
-  // Two models still have a leftover "test data" entry saved in admin.
-  const highlightsArray = highlightsRaw.filter((h) => !/^test data$/i.test(String(h).trim()));
+  const highlightsArray = publicHighlights(product.highlights);
 
   // --- Pricing: same system totals the score uses (incl. the $200 imputed
   // stand and unicode-dash-safe parsing) — see lib/systemPrice.ts ------------
@@ -300,15 +293,14 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
     .map((k) => {
       let value = product[k];
 
-      // Special handling for Capacity:
-      // - If admin has provided a maxCapacity value via the overlay,
-      //   treat that as the authoritative "Capacity" shown in the specs
-      //   card (this mirrors how the admin grid is currently being used).
+      // The size a maker lists dies for, never the looser "capacity" text.
       if (k === "capacity") {
-        const maxCap = product.maxCapacity;
-        if (maxCap !== undefined && maxCap !== null && String(maxCap).trim().length > 0) {
-          value = maxCap;
-        }
+        const od = firstNumber(product.maxCapacity);
+        value = od ? inches(od) : undefined;
+      }
+      if (k === "weight") {
+        const lb = firstNumber(value);
+        value = lb ? `${lb} lb` : undefined;
       }
 
       return [k, value] as const;
