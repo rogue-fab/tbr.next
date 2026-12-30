@@ -193,7 +193,6 @@ export default async function ReviewPage({ params }: PageProps) {
   }
 
   const title = titleOf(product);
-  const compareHref = `/compare?ids=${encodeURIComponent(product.id)}`;
   const img = displayImage(imagePathForSlug(product.slug ?? product.id), 1200);
  
 
@@ -219,14 +218,9 @@ export default async function ReviewPage({ params }: PageProps) {
   const enabledAutoPros = auto.filter((item) => item.type === "pro" && item.enabled).map((item) => item.text);
   const enabledAutoCons = auto.filter((item) => item.type === "con" && item.enabled).map((item) => item.text);
 
-  // We still compute these for the UI decisions below, but the card itself always renders for uniformity.
-  const hasAutoProsOrCons = enabledAutoPros.length > 0 || enabledAutoCons.length > 0;
-
   // Merge: manual items take precedence, then enabled auto items
   const finalPros = prosArray.length > 0 ? prosArray : enabledAutoPros;
   const finalCons = consArray.length > 0 ? consArray : enabledAutoCons;
-
-  const hasProsOrCons = finalPros.length > 0 || finalCons.length > 0;
 
   const MATERIAL_KEYS = [
     "Mild steel",

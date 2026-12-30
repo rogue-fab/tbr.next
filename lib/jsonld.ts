@@ -8,6 +8,7 @@
 // RogueFab, with our own 0–100 rating — NOT a faked aggregateRating of
 // user reviews we don't have. That keeps it defensible and policy-clean.
 
+import { hasPhoto } from "./productImages";
 import { siteBase, absoluteUrl } from "./site";
 import { titleOf, slugForProduct } from "./ids";
 
@@ -41,7 +42,8 @@ export function reviewJsonLd(product: any, score: number | null, updated?: strin
   const base = siteBase();
   const title = titleOf(product);
   const url = `${base}/reviews/${slugForProduct(product)}`;
-  const img = absoluteUrl(product?.image);
+  // Only a real photo of this machine, never the placeholder.
+  const img = hasPhoto(slugForProduct(product)) ? absoluteUrl(product?.image) : undefined;
 
   const itemReviewed: Record<string, unknown> = {
     "@type": "Product",

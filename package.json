@@ -6,7 +6,7 @@
     "npm": "10.x"
   },
   "scripts": {
-    "lint": "next lint",
+    "lint": "eslint .",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
