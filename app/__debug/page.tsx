@@ -10,8 +10,8 @@ export const metadata: Metadata = {
   robots: 'noindex, nofollow'
 };
 
-export default function DebugPage() {
-  const token = cookies().get(ADMIN_COOKIE_NAME)?.value;
+export default async function DebugPage() {
+  const token = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSession(token)) {
     notFound();
   }

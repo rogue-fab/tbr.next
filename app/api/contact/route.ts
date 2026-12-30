@@ -1,3 +1,4 @@
+import { clientIp } from "../../../lib/clientAddress";
 import { NextRequest, NextResponse } from "next/server";
 import { createContactToken } from "../../../lib/contactToken";
 import { sendContactToAdmin, sendContactVerificationEmail } from "../../../lib/email";
@@ -132,8 +133,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Rate limiting
-    const forwarded = req.headers.get("x-forwarded-for");
-    const ip = forwarded ? forwarded.split(",")[0].trim() : req.ip || "unknown";
+    const ip = clientIp(req.headers) || "unknown";
 
     if (!checkRateLimit(ip)) {
       return NextResponse.json(

@@ -1,3 +1,4 @@
+import { clientCountry, clientIp } from "../../../lib/clientAddress";
 import type { NextRequest } from "next/server";
 import { addSecurityEvent, addVisitor, bump, dailyVisitorHash, maybeFlush, WPM_ORDER, SCROLL_ORDER } from "../../../lib/analytics";
 import { browserFamily, classifyUa, deviceClass, osFamily } from "../../../lib/trafficClassify";
@@ -64,7 +65,7 @@ function validPath(p: string): boolean {
 export async function POST(req: NextRequest) {
   try {
     const ua = req.headers.get("user-agent") || "";
-    const ip = req.ip || (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "";
+    const ip = clientIp(req.headers);
 
     // Beacon abuse guard: too many beacons from one source in a minute.
     const minute = Math.floor(Date.now() / 60_000);
@@ -110,7 +111,7 @@ export async function POST(req: NextRequest) {
     // Don't track the admin or API surfaces.
     if (path.startsWith("/admin") || path.startsWith("/api")) return done();
 
-    const country = req.headers.get("x-vercel-ip-country") || req.geo?.country || "";
+    const country = clientCountry(req.headers);
     const cls = classifyUa(ua, country);
 
     // Robots that execute JavaScript (e.g. Googlebot's renderer) still send

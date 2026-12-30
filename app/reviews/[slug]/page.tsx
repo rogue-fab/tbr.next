@@ -137,16 +137,16 @@ function labelFor(k: keyof Product): string {
 }
 
 type PageProps = {
-  params: { slug: string };
-  searchParams?: { [key: string]: string | string[] | undefined };
+  params: Promise<{ slug: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export async function generateMetadata({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
-  const slug = params.slug;
+  const { slug } = await params;
   const product = (await findTubeBenderWithOverlay(
     (b) =>
       slugOf(b.id) === slugOf(slug) ||
@@ -189,12 +189,14 @@ export async function generateMetadata({
 }
 
 export default async function ReviewPage({ params, searchParams }: PageProps) {
+  const { slug } = await params;
+  const query = await searchParams;
   // Read from the merged catalog so admin overlay edits are reflected.
   const all = await getAllTubeBendersWithOverlay() as Product[];
   const lookup = buildLookup(all);
   const product =
-    lookup.get(slugOf(params.slug)) ??
-    (await findTubeBenderWithOverlay((b) => slugOf(b.id) === slugOf(params.slug) || slugOf(b.slug ?? "") === slugOf(params.slug)) as Product | undefined);
+    lookup.get(slugOf(slug)) ??
+    (await findTubeBenderWithOverlay((b) => slugOf(b.id) === slugOf(slug) || slugOf(b.slug ?? "") === slugOf(slug)) as Product | undefined);
 
   // Unknown slug, or a model that isn't published yet (incomplete/unverified data
   // would show an unfair partial score): real 404, not a soft "not found" page.
@@ -214,8 +216,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
 
   // Allow the score breakdown panel to auto-open when navigated via
   // .../reviews/[slug]?score=details (used by the "pt details" links).
-  const scoreParam = searchParams?.score;
-  const debugScore = searchParams?.debug === "1";
+  const scoreParam = query.score;
+  const debugScore = query.debug === "1";
   const scoreDetailsOpen =
     typeof scoreParam === "string"
       ? scoreParam === "details"

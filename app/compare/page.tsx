@@ -64,7 +64,7 @@ function dedupePreserveOrder(items: Product[]): Product[] {
   return out;
 }
 
-type ComparePageProps = { searchParams?: { ids?: string | string[] } };
+type ComparePageProps = { searchParams: Promise<{ ids?: string | string[] }> };
 function money(n: number): string {
   return "$" + Math.round(n).toLocaleString("en-US");
 }
@@ -85,7 +85,7 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
   // Only PUBLIC (complete + verified) models can be compared. Unfinished models
   // must not leak out through ?ids= with a partial, unverified score.
   const products = selectPublicModels((await getAllTubeBendersWithOverlay()) as Product[]).visible as Product[];
-  const tokens = parseIds(searchParams?.ids); // raw query tokens
+  const tokens = parseIds((await searchParams).ids); // raw query tokens
 
   let rows: Product[] = [];
 

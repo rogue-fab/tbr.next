@@ -18,7 +18,7 @@ export const evidenceItemSchema = z.object({
 });
 
 export const saveDraftBodySchema = z.object({
-  fields: z.record(z.unknown()).default({}),
+  fields: z.record(z.string(), z.unknown()).default({}),
   evidence: z.array(evidenceItemSchema).default([]),
 });
 

@@ -2,8 +2,8 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { ADMIN_COOKIE_NAME, verifyAdminSession } from "../../../lib/adminAuth";
 
-export default function DevScroll() {
-  const token = cookies().get(ADMIN_COOKIE_NAME)?.value;
+export default async function DevScroll() {
+  const token = (await cookies()).get(ADMIN_COOKIE_NAME)?.value;
   if (!verifyAdminSession(token)) {
     notFound();
   }

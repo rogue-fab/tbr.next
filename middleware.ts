@@ -1,3 +1,4 @@
+import { clientCountry, clientIp } from "./lib/clientAddress";
 import type { NextFetchEvent, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { classifyAttack, classifyUa } from "./lib/trafficClassify";
@@ -99,8 +100,8 @@ function observe(req: NextRequest, event: NextFetchEvent) {
   }
 
   const ua = h.get("user-agent") || "";
-  const ip = req.ip || (h.get("x-forwarded-for") || "").split(",")[0].trim() || "";
-  const country = req.geo?.country || h.get("x-vercel-ip-country") || "";
+  const ip = clientIp(h);
+  const country = clientCountry(h);
   const path = pathname.slice(0, 120);
   const now = Date.now();
 
