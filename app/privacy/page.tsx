@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "Privacy | TubeBenderReviews",
-  description: "What TubeBenderReviews collects, why, and what it never does.",
-};
+export const metadata = pageMeta({
+  title: "Privacy",
+  description:
+    "What TubeBenderReviews collects, why, and what it never does.",
+  path: "/privacy",
+});
 
 const UPDATED = "December 29, 2026";
 

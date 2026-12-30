@@ -12,7 +12,7 @@ import PriceHistory from "../../../components/PriceHistory";
 import PriceMathCard from "../../../components/PriceMathCard";
 import { getCheckedDiePrices, getFieldsBeingCorrected, getPublicPriceHistory } from "../../../lib/priceAuditRepo";
 import { reviewJsonLd, breadcrumbJsonLd } from "../../../lib/jsonld";
-import { siteBase } from "../../../lib/site";
+import { pageMeta } from "../../../lib/pageMeta";
 import { classifyOrigin, formatOriginLabel } from "../../../lib/originDisplay";
 import { computeSystemPrice } from "../../../lib/systemPrice";
 import type { Metadata } from "next";
@@ -155,37 +155,19 @@ export async function generateMetadata({
   )) as Product | undefined;
 
   if (!product || !(await isPublicModel((product as any).id))) {
-    return { title: "Review not found | TubeBenderReviews", robots: { index: false } };
+    return { title: "Review not found", robots: { index: false } };
   }
 
   const title = titleOf(product as any);
   const { total } = getProductScore(product as any);
-  const base = siteBase();
-  const url = `${base}/reviews/${slugForProduct(product as any)}`;
-  const scored = typeof total === "number" ? ` — ${total}/100` : "";
-  const scoredPhrase = typeof total === "number" ? `Scored ${total}/100. ` : "";
-  const description = `${scoredPhrase}${title} review: full spec breakdown, transparent 100-point scoring, and cited sources — capacity, tooling cost, mandrel, S-bend, and value for money.`;
-  const rawImg = imagePathForSlug((product as any).slug ?? (product as any).id);
-  const image = /^https?:\/\//i.test(rawImg) ? rawImg : `${base}${rawImg}`;
-
-  return {
-    title: `${title} Review${scored}`,
-    description,
-    alternates: { canonical: url },
-    openGraph: {
-      type: "article",
-      title: `${title} Review${scored}`,
-      description,
-      url,
-      images: [image],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${title} Review${scored}`,
-      description,
-      images: [image],
-    },
-  };
+  const canonical = slugForProduct(product as any);
+  return pageMeta({
+    title: `${title} Review${typeof total === "number" ? `: ${total}/100` : ""}`,
+    description: `${typeof total === "number" ? `${title} scores ${total} out of 100. ` : ""}See its specs, what a complete setup costs, where it loses points, and the source behind each number.`,
+    path: `/reviews/${canonical}`,
+    share: canonical,
+    type: "article",
+  });
 }
 
 export default async function ReviewPage({ params, searchParams }: PageProps) {

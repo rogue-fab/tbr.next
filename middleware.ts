@@ -225,6 +225,6 @@ async function ship(origin: string, c: [string, string, string, number][], ev: P
 // files, images, or the analytics endpoints themselves.
 export const config = {
   matcher: [
-    "/((?!_next/|api/track|favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|icon\\.svg|images/|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|woff2?|ttf|otf|eot|mp4|webm|pdf)$).*)",
+    "/((?!_next/|share/|api/track|favicon\\.ico|favicon\\.svg|apple-touch-icon\\.png|icon\\.svg|images/|.*\\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|mjs|map|woff2?|ttf|otf|eot|mp4|webm|pdf)$).*)",
   ],
 };

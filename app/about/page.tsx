@@ -1,3 +1,4 @@
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 import ContactForm from "../../components/ContactForm";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
@@ -7,11 +8,12 @@ import { pointsLost } from "../../lib/pointsLost";
 
 export const revalidate = 3600;
 
-export const metadata = {
-  title: "About & Disclosures | TubeBenderReviews",
+export const metadata = pageMeta({
+  title: "About and Disclosures: Who Owns This Site",
   description:
-    "Who runs TubeBenderReviews, how the scoring works, and how RogueFab fits into the picture.",
-};
+    "Joseph Gambino runs TubeBenderReviews and owns RogueFab, one of the brands scored here. How that's kept fair, and where RogueFab loses points.",
+  path: "/about",
+});
 
 export default async function AboutPage() {
   const mine = selectPublicModels(await getAllTubeBendersWithOverlay()).visible

@@ -1,10 +1,12 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 
-export const metadata: Metadata = {
-  title: "How We Handle Prices | TubeBenderReviews",
-  description: "We compare regular prices for complete, working setups. Sales, coupons and clearance items are never counted, for any brand.",
-};
+export const metadata = pageMeta({
+  title: "How We Handle Tube Bender Prices",
+  description:
+    "We compare regular prices for complete, working setups. Sales, coupons and clearance items are never counted, for any brand.",
+  path: "/pricing",
+});
 
 const UPDATED = "December 29, 2026";
 const H2 = "mt-8 text-lg font-semibold";

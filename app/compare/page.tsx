@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
 import ShareLink from "../../components/ShareLink";
+import { pageMeta } from "../../lib/pageMeta";
 import { redirect } from "next/navigation";
 import { slugOf, parseIds, titleOf, slugForProduct } from "../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../lib/scoring";
@@ -11,6 +12,12 @@ import { computeSystemPrice } from "../../lib/systemPrice";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
+
+export const metadata = pageMeta({
+  title: "Compare Tube Benders Side by Side",
+  description: "Score, complete setup price, power, largest tube, mandrel and S-bends for every tube bender we've reviewed, in one table.",
+  path: "/compare",
+});
 
 type Product = {
   id: string;

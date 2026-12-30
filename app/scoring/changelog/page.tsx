@@ -1,10 +1,12 @@
+import { pageMeta } from "../../../lib/pageMeta";
 import Link from "next/link";
 
-export const metadata = {
-  title: "Scoring Changelog | TubeBenderReviews",
+export const metadata = pageMeta({
+  title: "Scoring Changelog",
   description:
-    "Every change to the TubeBenderReviews scoring rules, when it happened, why, and what it did to the scores — including RogueFab's.",
-};
+    "Every change to the scoring rules, when it happened, why, and what it did to the scores, including RogueFab's.",
+  path: "/scoring/changelog",
+});
 
 type Change = {
   date: string;

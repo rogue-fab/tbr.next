@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import React from "react";
 import Link from "next/link";
 import ScoreRules from "../../components/ScoreRules";
@@ -9,13 +9,11 @@ import { selectPublicModels } from "../../lib/completeness";
 
 export const dynamic = "force-dynamic";
 
-const DESCRIPTION = "How we score tube benders: 14 categories, 100 points, with the full points table for each one.";
-
-export const metadata: Metadata = {
-  title: "How We Score Tube Benders",
-  description: DESCRIPTION,
-  openGraph: { title: "How We Score Tube Benders", description: DESCRIPTION },
-};
+export const metadata = pageMeta({
+  title: "How We Score Tube Benders: the Full Points Tables",
+  description: "14 categories, 100 points, and the full points table for each one. The same tables apply to every brand.",
+  path: "/scoring",
+});
 
 function toNum(v: unknown): number | null {
   const n = typeof v === "number" ? v : parseFloat(String(v ?? "").replace(/[^0-9.+-]/g, ""));

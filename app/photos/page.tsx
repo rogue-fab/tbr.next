@@ -1,3 +1,4 @@
+import { pageMeta } from "../../lib/pageMeta";
 import PhotoForm from "../../components/PhotoForm";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
@@ -6,10 +7,12 @@ import { hasPhoto } from "../../lib/productImages";
 
 export const revalidate = 3600;
 
-export const metadata = {
-  title: "Send a Photo of Your Tube Bender | TubeBenderReviews",
-  description: "Own one of the tube benders we compare? Send a photo from your shop.",
-};
+export const metadata = pageMeta({
+  title: "Send a Photo of Your Tube Bender",
+  description:
+    "Own one of the tube benders we compare? Send a photo from your shop and get credited for it.",
+  path: "/photos",
+});
 
 export default async function PhotosPage() {
   const models = selectPublicModels(await getAllTubeBendersWithOverlay()).visible

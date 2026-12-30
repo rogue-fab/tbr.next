@@ -1,3 +1,4 @@
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
@@ -10,11 +11,12 @@ import { itemListJsonLd } from "../../lib/jsonld";
 
 export const revalidate = 3600;
 
-export const metadata = {
-  title: "Tube Bender Reviews | TubeBenderReviews",
+export const metadata = pageMeta({
+  title: "All Tube Bender Reviews, Ranked by Score",
   description:
-    "Browse all tube bender reviews, see scores, and open full breakdowns.",
-};
+    "Every tube bender we've scored, highest first. Open a review for the specs, the complete setup price, and the source behind each point.",
+  path: "/reviews",
+});
 
 export default async function ReviewsIndexPage() {
   const allProducts = await getAllTubeBendersWithOverlay();

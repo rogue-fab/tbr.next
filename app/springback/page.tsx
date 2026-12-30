@@ -1,14 +1,16 @@
-import type { Metadata } from "next";
+import { pageMeta } from "../../lib/pageMeta";
 import Link from "next/link";
 import ExtraVote from "../../components/ExtraVote";
 import SpringDemos from "../../components/SpringDemos";
 
 // A hidden extra: reached from the gap in the bending animation. Not in the menu, sitemap or search results.
-export const metadata: Metadata = {
-  title: "Springback and Radial Spring | TubeBenderReviews",
-  description: "Why a bent tube relaxes, what radial spring is, and what each tube bender maker says about it.",
-  robots: { index: false, follow: true },
-};
+export const metadata = pageMeta({
+  title: "Springback and Radial Spring",
+  description:
+    "Why a bent tube relaxes, what radial spring is, and what each tube bender maker says about it.",
+  path: "/springback",
+  index: false,
+});
 
 const H2 = "mt-10 text-2xl font-semibold";
 const P = "mt-3 leading-relaxed";

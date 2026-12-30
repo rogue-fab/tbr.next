@@ -4,8 +4,8 @@
 // Google show rich results and lets AI answer engines (ChatGPT, Perplexity,
 // Google AI Overviews) cite our scores and sources directly.
 //
-// Honesty note: we emit a single editorial `Review` authored by
-// TubeBenderReviews with our own 0–100 rating — NOT a faked aggregateRating of
+// Honesty note: we emit a single editorial `Review` by Joseph Gambino, who owns
+// RogueFab, with our own 0–100 rating — NOT a faked aggregateRating of
 // user reviews we don't have. That keeps it defensible and policy-clean.
 
 import { siteBase, absoluteUrl } from "./site";
@@ -57,7 +57,7 @@ export function reviewJsonLd(product: any, score: number | null, updated?: strin
     "@type": "Review",
     name: `${title} Review`,
     itemReviewed,
-    author: { "@type": "Organization", name: "TubeBenderReviews", url: base },
+    author: { "@type": "Person", name: "Joseph Gambino", jobTitle: "Mechanical engineer", url: `${base}/about`, worksFor: { "@type": "Organization", name: "Rogue Fabrication", url: "https://www.roguefab.com" } },
     publisher: { "@type": "Organization", name: "TubeBenderReviews" },
     url,
     ...(updated ? { dateModified: updated } : {}),
