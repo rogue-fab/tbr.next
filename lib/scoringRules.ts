@@ -213,7 +213,7 @@ export const SCORING_RULES: Record<string, CategoryRules> = {
     ],
   },
   mandrelCompatibility: {
-    summary: "Whether the maker offers mandrel bending on this machine.",
+    summary: "Whether the maker offers mandrel bending on this machine. Its own bolt-on kit counts, and the review says when one is needed.",
     parts: [
       {
         title: "Mandrel",

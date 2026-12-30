@@ -1,4 +1,5 @@
 // Which benders get a head-to-head page, and how a pair is compared.
+import { MANDREL_KITS } from "./mandrelKit";
 import { inches, usd, type ModelFacts } from "./modelFacts";
 import { SCORING_CATEGORIES } from "./scoring";
 
@@ -51,7 +52,7 @@ export function compareRows({ a, b }: Pair): Row[] {
     num("Thickest wall on 1-3/4\" DOM tube", a.wall, b.wall, (n) => (n >= 0.875 ? "Solid bar" : `${n.toFixed(3)}"`), (o) => (o ? `you bend walls thicker than ${o}` : "you want a published wall rating")),
     cat("Metals the maker lists", "wallThicknessCapability", "", (m) => m.points.wallThicknessCapability?.rows.at(-1) ?? "None"),
     cat("Kinds of dies offered", "dieSelectionShapes", "you'll need more than round tube dies", count("dieSelectionShapes")),
-    cat("Mandrel", "mandrelCompatibility", "you want mandrel bending from the maker"),
+    cat("Mandrel", "mandrelCompatibility", "you want mandrel bending from the maker", (m) => row(m, "mandrelCompatibility") + (MANDREL_KITS[m.id] ? `, ${MANDREL_KITS[m.id]!.short}` : "")),
     cat("S-bends, straight tube between", "sBendCapability", "you need S-bends"),
     cat("Moving it around", "easeOfUseSetup", "", (m) => m.points.easeOfUseSetup?.rows[0] ?? "Not published"),
     cat("Upgrades you can add later", "upgradePathModularity", "you want to add to it later", count("upgradePathModularity")),
