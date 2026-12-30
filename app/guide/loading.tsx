@@ -3,8 +3,8 @@ export default function Loading() {
     <div className="min-h-screen bg-gray-50 dark:bg-gray-900 py-12">
       <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-12">
-          <div className="h-12 bg-gray-200 rounded-lg w-96 mx-auto mb-4 animate-pulse"></div>
-          <div className="h-6 bg-gray-200 rounded w-80 mx-auto animate-pulse"></div>
+          <div className="h-12 bg-gray-200 rounded-lg w-96 max-w-full mx-auto mb-4 animate-pulse"></div>
+          <div className="h-6 bg-gray-200 rounded w-80 max-w-full mx-auto animate-pulse"></div>
         </div>
         
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-8 mb-8">
@@ -24,7 +24,7 @@ export default function Loading() {
         </div>
 
         <div className="bg-white dark:bg-gray-900 rounded-lg shadow-sm p-8">
-          <div className="h-8 bg-gray-200 rounded w-64 mx-auto mb-8 animate-pulse"></div>
+          <div className="h-8 bg-gray-200 rounded w-64 max-w-full mx-auto mb-8 animate-pulse"></div>
           <div className="h-6 bg-gray-200 rounded w-48 mx-auto mb-4 animate-pulse"></div>
           
           <div className="max-w-2xl mx-auto">

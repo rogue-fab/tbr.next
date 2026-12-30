@@ -88,7 +88,7 @@ export default function ContactForm() {
     <div className="w-full max-w-4xl mx-auto space-y-8">
       {/* Heading */}
       <div>
-        <h1 className="text-3xl font-semibold mb-2">Contact Us</h1>
+        <h2 className="text-3xl font-semibold mb-2">Contact Us</h2>
         <p className="text-sm text-gray-600 dark:text-gray-400">
           We welcome feedback on accuracy, fairness, and product information.
         </p>
