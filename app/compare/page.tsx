@@ -2,6 +2,9 @@ import React from "react";
 import Link from "next/link";
 import { getAllTubeBendersWithOverlay } from "../../lib/catalogOverlay";
 import { selectPublicModels } from "../../lib/completeness";
+import MoreComparisons from "../../components/facts/MoreComparisons";
+import { livePairs } from "../../lib/headToHead";
+import { getModelFacts } from "../../lib/modelFacts";
 import ShareLink from "../../components/ShareLink";
 import { pageMeta } from "../../lib/pageMeta";
 import { redirect } from "next/navigation";
@@ -226,7 +229,8 @@ export default async function ComparePage({ searchParams }: ComparePageProps) {
       {rows.length > 0 && (
         <ShareLink relativeHref={`/compare?ids=${rows.map((p) => p.id).join(",")}`} />
       )}
-      <div className="mt-4 text-sm text-muted-foreground">
+      <div className="mt-10"><MoreComparisons pairs={livePairs(await getModelFacts())} /></div>
+      <div className="mt-6 text-sm text-muted-foreground">
         <Link className="underline" href="/reviews">Browse reviews</Link>
       </div>
     </main>

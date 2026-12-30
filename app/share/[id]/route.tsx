@@ -1,20 +1,21 @@
 // The picture shown when someone shares a link: drawn from live data, so it never needs a photo.
 import { ImageResponse } from "next/og";
-import { getAllTubeBendersWithOverlay } from "../../../lib/catalogOverlay";
-import { selectPublicModels } from "../../../lib/completeness";
-import { slugForProduct, titleOf } from "../../../lib/ids";
-import { getProductScore } from "../../../lib/scoring";
+import { JOBS } from "../../../lib/bestFor";
+import { livePairs } from "../../../lib/headToHead";
+import { getModelFacts } from "../../../lib/modelFacts";
 
 export const revalidate = 3600;
 
 type Card = { title: string; line: string; score?: number };
 
 async function cards(): Promise<Record<string, Card>> {
-  const models = selectPublicModels((await getAllTubeBendersWithOverlay()) as any[]).visible;
+  const models = await getModelFacts();
   const out: Record<string, Card> = {
     site: { title: "Tube benders compared", line: `${models.length} machines. Every score, price and source shown.` },
   };
-  for (const p of models) out[slugForProduct(p)] = { title: titleOf(p), line: "Specs, complete setup price and every source.", score: getProductScore(p).total ?? undefined };
+  for (const m of models) out[m.slug] = { title: m.name, line: "Specs, complete setup price and every source.", score: m.score };
+  for (const { slug, a, b } of livePairs(models)) out[slug] = { title: `${a.name} vs ${b.name}`, line: `${a.score} against ${b.score}, out of 100. See who wins on what.` };
+  for (const j of JOBS) out[j.slug] = { title: j.heading, line: `${models.filter(j.fits).length} of ${models.length} benders qualify.` };
   return out;
 }
 

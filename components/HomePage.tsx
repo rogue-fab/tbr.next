@@ -9,6 +9,9 @@ import { titleOf, slugForProduct } from "../lib/ids";
 import LandingCompareSection, { type LandingCompareRow } from "./LandingCompareSection";
 import type { HeroModel } from "../lib/heroPick";
 import JsonLd from "./JsonLd";
+import MoreComparisons from "./facts/MoreComparisons";
+import { livePairs } from "../lib/headToHead";
+import { getModelFacts } from "../lib/modelFacts";
 import { faqJsonLd } from "../lib/jsonld";
 
 const HOME_FAQ = [
@@ -110,6 +113,10 @@ export default async function HomePage({ hero }: { hero: (d: { models: HeroModel
           modelsCompared={compareRows.length}
           previewMode={!thresholdMet}
         />
+      </section>
+
+      <section className="mx-auto max-w-6xl px-6 pb-14">
+        <MoreComparisons pairs={livePairs(await getModelFacts())} />
       </section>
 
       {/* Transparency band — the differentiator, front and center */}

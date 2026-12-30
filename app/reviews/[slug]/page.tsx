@@ -7,6 +7,9 @@ import { slugOf, titleOf, slugForProduct } from "../../../lib/ids";
 import { getProductScore, TOTAL_POINTS } from "../../../lib/scoring";
 import { pointsLost } from "../../../lib/pointsLost";
 import ScoringAndSources from "../../../components/ScoringAndSources";
+import MoreComparisons from "../../../components/facts/MoreComparisons";
+import { livePairs } from "../../../lib/headToHead";
+import { getModelFacts } from "../../../lib/modelFacts";
 import JsonLd from "../../../components/JsonLd";
 import PriceHistory from "../../../components/PriceHistory";
 import PriceMathCard from "../../../components/PriceMathCard";
@@ -272,6 +275,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
   const pendingFields = await getFieldsBeingCorrected(product).catch(() => []);
   const history = await getPublicPriceHistory(product, pendingFields).catch(() => ({ changes: [], held: [] }));
   const updated = (await getPublishedDates().catch(() => ({} as Record<string, string>)))[product.id];
+
+  const comparisons = livePairs(await getModelFacts()).filter((x) => x.a.id === product.id || x.b.id === product.id);
 
   // Factual "quick take" for the top of the review — extractable by AI engines.
   const priceStr =
@@ -692,6 +697,8 @@ export default async function ReviewPage({ params, searchParams }: PageProps) {
           </details>
         </section>
       ) : null}
+
+      <div className="mt-2 mb-8"><MoreComparisons pairs={comparisons} jobs={false} /></div>
 
       <div className="mx-auto max-w-6xl px-6 mt-6 text-sm text-muted-foreground">
         <Link className="underline" href="/reviews">Back to all reviews</Link>

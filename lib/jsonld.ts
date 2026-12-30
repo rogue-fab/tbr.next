@@ -93,6 +93,16 @@ export function breadcrumbJsonLd(product: any) {
   };
 }
 
+/** Breadcrumb trail for pages that aren't reviews. Each step is [name, path]. */
+export function trailJsonLd(steps: [string, string][]) {
+  const base = siteBase();
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [["Home", ""] as [string, string], ...steps].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: `${base}${path}` })),
+  };
+}
+
 /** FAQ schema — extractable Q&A for AI answer engines + potential rich results. */
 export function faqJsonLd(items: Array<{ q: string; a: string }>) {
   return {
