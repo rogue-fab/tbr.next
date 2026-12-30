@@ -104,7 +104,7 @@ export default function ScoringAndSources({ score, product }: Props) {
   }
 
   return (
-    <section className="rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm sm:p-4">
+    <section id="score" className="scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 shadow-sm sm:p-4">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-sm font-semibold text-gray-900 dark:text-gray-100">
           How this score was earned

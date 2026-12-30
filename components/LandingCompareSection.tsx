@@ -64,6 +64,12 @@ function powerOptions(powerType?: string | null): { manual: boolean; hydraulic: 
   return { manual: s.includes("manual"), hydraulic: /hydraulic|air|electric/.test(s) };
 }
 
+/** "manual or hydraulic", for the phone list. */
+function powerWords(powerType?: string | null): string {
+  const o = powerOptions(powerType);
+  return [o.manual && "manual", o.hydraulic && "hydraulic"].filter(Boolean).join(" or ");
+}
+
 function formatOd(raw?: string | null): string {
   const n = parseFloat(String(raw ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) && n > 0 ? `${Number(n.toFixed(3))}"` : "—";
@@ -397,6 +403,9 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
     });
   }, [rows, minScore, power, origin, mandrelOnly, pick]);
 
+  // Place among all the benders, so filtering never makes a lower one look like first.
+  const rankOf = (row: LandingCompareRow) => 1 + rows.filter((r) => (r.score ?? -1) > (row.score ?? -1)).length;
+
   return (
     <section id="compare-table" className="mt-10 scroll-mt-20 rounded-xl border border-gray-200 dark:border-gray-800 bg-white/80 dark:bg-gray-900/70 p-4 shadow-sm backdrop-blur">
       <div className="mb-4 flex flex-col gap-4">
@@ -471,7 +480,26 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
         </div>
       </div>
 
-      <div className="overflow-x-auto">
+      {/* Phones: the four things people look for, no side-scrolling. The full table starts at tablet width. */}
+      <ul data-phone-list="" className="divide-y divide-gray-200 dark:divide-gray-700 md:hidden">
+        {filtered.length === 0 && <li className="py-6 text-center text-sm">No models match the current filters. Try relaxing your filters.</li>}
+        {filtered.map((row) => (
+          <li key={row.id} className="flex items-start gap-3 py-3">
+            <RankNumber rank={rankOf(row)} />
+            <div className="min-w-0 flex-1">
+              <Link href={`/reviews/${row.slug}`} className="inline-block py-0.5 font-semibold leading-snug text-gray-900 underline-offset-2 hover:underline dark:text-gray-100">{row.name}</Link>
+              <p className="text-sm tabular-nums text-gray-900 dark:text-gray-100">{formatPriceRange(row.priceMin, row.priceMax)}</p>
+              <p className="text-sm text-gray-600 dark:text-gray-300">Up to {formatOd(row.maxCapacity)} tube{powerWords(row.powerType) && `, ${powerWords(row.powerType)}`}</p>
+            </div>
+            <Link href={`/reviews/${row.slug}#score`} aria-label={`${row.name}: ${row.score ?? "no"} points out of ${TOTAL_POINTS}. See the point details`} className="min-w-[3.5rem] shrink-0 text-right text-gray-900 dark:text-gray-100">
+              <span className="block text-2xl font-bold leading-none tabular-nums">{row.score ?? "—"}<span className="text-xs font-medium text-gray-600 dark:text-gray-300">/{TOTAL_POINTS}</span></span>
+              <span className="mt-1 inline-block py-1 text-xs underline">Pt. details</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+
+      <div className="hidden overflow-x-auto md:block">
         <table className="min-w-[820px] w-full text-sm">
           <thead>
             <tr className="bg-gray-50 dark:bg-gray-800 text-xs uppercase tracking-wide text-gray-600 dark:text-gray-200">
@@ -498,8 +526,6 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
               </tr>
             )}
             {filtered.map((row, index) => {
-              // Place among all the benders, so filtering never makes a lower one look like first.
-              const rank = 1 + rows.filter((r) => (r.score ?? -1) > (row.score ?? -1)).length;
               const imgSrc = displayImage(row.image, 480);
               return (
                 <tr
@@ -511,7 +537,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   <td className="px-3 py-3 align-middle">
                     <div className="flex items-center gap-3">
                       <div className="hidden sm:block">
-                        <RankNumber rank={rank} />
+                        <RankNumber rank={rankOf(row)} />
                       </div>
                       <div className="h-14 w-20 overflow-hidden rounded-md bg-gray-100 dark:bg-gray-800 flex-shrink-0">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -541,7 +567,7 @@ export default function LandingCompareSection({ rows, modelsCompared, previewMod
                   <td className="px-3 py-3 align-middle">
                     <ScoreCircle
                       score={row.score}
-                      href={`/reviews/${row.slug}?score=details`}
+                      href={`/reviews/${row.slug}#score`}
                       docCeiling={row.docCeiling}
                       docMissing={row.docMissing}
                     />
