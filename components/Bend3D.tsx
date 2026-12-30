@@ -122,7 +122,7 @@ export default function Bend3D(props: TubeProps) {
             onPointerDown={(e) => { (e.currentTarget.ownerSVGElement as SVGSVGElement).setPointerCapture(e.pointerId); setHeld(true); }} />
           {settled && (
             <g data-gap="" className="cursor-pointer" onPointerEnter={() => { wasShown.current = found; show(); }} onPointerLeave={fade}
-              onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback"); }}>
+              onClick={(e) => { if ((e.nativeEvent as PointerEvent).pointerType === "mouse" || wasShown.current) router.push("/springback#found"); }}>
               <polyline points={pts(ring(angle * 0.3, () => rim))} fill="none" stroke="transparent" strokeWidth="30" pointerEvents="stroke" />
               {found && <polygon data-gap-shape="" points={pts([...ring(0, (a) => rim - gap(a) * 0.35), ...ring(0, (a) => rim + gap(a) * 1.35).reverse()])} fill="var(--hb-accent)" pointerEvents="none" />}
             </g>
@@ -133,7 +133,7 @@ export default function Bend3D(props: TubeProps) {
         </svg>
       )}
       {mode === "on" && settled && (
-        <Link href="/springback" prefetch={false} data-gap-link="" onPointerEnter={show} onPointerLeave={fade} onFocus={show} onBlur={fade}
+        <Link href="/springback#found" prefetch={false} data-gap-link="" onPointerEnter={show} onPointerLeave={fade} onFocus={show} onBlur={fade}
           className={`absolute flex min-h-[44px] w-max -translate-x-1/2 -translate-y-1/2 items-center rounded-md border-2 border-[color:var(--hb-out)] bg-[var(--hb-accent)] px-2 text-xs font-bold text-[#0f2530] transition-opacity focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-[color:var(--hb-edge)] sm:px-3 sm:text-sm ${found ? "opacity-100" : "pointer-events-none opacity-0"}`}
           style={{ left: `${(lx / 640) * 100}%`, top: `${(ly / 540) * 100}%` }}>What&apos;s this gap?</Link>
       )}

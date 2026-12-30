@@ -80,6 +80,10 @@ export default function BuyersGuide() {
             between them. Marketing photos with several inches of straight tube between bends do{" "}
             <em>not</em> count; a real S-bend needs the geometry to nest tightly.
           </p>
+          <p>
+            Tube also relaxes when you let go, so a 90° pull finishes short of 90°. See{" "}
+            <Link href="/springback" className="underline">how springback and radial spring work</Link>.
+          </p>
         </Section>
 
         <Section id="mandrel" title="4. Mandrel bending: only if you need it">

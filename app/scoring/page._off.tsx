@@ -60,7 +60,7 @@ export default async function ScoringPage() {
           <p className={BODY}>
             Each review marks the rows that bender earned and links to our sources. See the{" "}
             <Link href="/reviews" className="underline">reviews</Link>, <Link href="/pricing" className="underline">how we handle prices</Link>, or
-            the <Link href="/scoring/changelog" className="underline">list of rule changes</Link>.
+            the <Link href="/scoring/changelog" className="underline">list of rule changes</Link>. New to bending? Start with <Link href="/springback" className="underline">springback and radial spring</Link>.
           </p>
         </header>
 
